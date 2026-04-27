@@ -1,0 +1,76 @@
+package com.heitemol.showoff
+
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.window.ComposeViewport
+import com.heitemol.showoff.data.AuthRepository
+import com.heitemol.showoff.data.RemoteMediaRepository
+import com.heitemol.showoff.network.AuthApi
+import com.heitemol.showoff.network.MediaApi
+import com.heitemol.showoff.network.SERVER_BASE_URL
+import com.heitemol.showoff.network.TmdbService
+import com.heitemol.showoff.network.TokenStorage
+import com.heitemol.showoff.network.createHttpClient
+import com.heitemol.showoff.shared.model.MediaItem
+import kotlinx.browser.document
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalComposeUiApi::class)
+fun main() {
+    val tokenStorage = TokenStorage()
+
+    var tokenSource: () -> String? = { null }
+    val httpClient = createHttpClient { tokenSource() }
+
+    val authApi = AuthApi(httpClient, SERVER_BASE_URL)
+    val mediaApi = MediaApi(httpClient, SERVER_BASE_URL)
+    val tmdbService = TmdbService(httpClient, SERVER_BASE_URL)
+
+    val authRepo = AuthRepository(authApi, tokenStorage)
+    tokenSource = authRepo::currentToken
+
+    val mediaRepo = RemoteMediaRepository(mediaApi)
+
+    ComposeViewport(document.body!!) {
+        val scope = rememberCoroutineScope()
+
+        LaunchedEffect(Unit) { authRepo.bootstrap() }
+
+        val token by authRepo.token.collectAsState()
+        if (token == null) {
+            LoginScreen(
+                onLogin = { email, password -> authRepo.login(email, password) },
+                onRegister = { email, password -> authRepo.register(email, password) },
+            )
+        } else {
+            val items by mediaRepo.observeAll().collectAsState(initial = emptyList())
+            LaunchedEffect(token) {
+                runCatching { mediaRepo.refresh() }
+            }
+            ShowOffApp(
+                items,
+                onDelete = { scope.launch { mediaRepo.delete(it) } },
+                onAdd = { scope.launch { mediaRepo.insert(it) } },
+                onEdit = { scope.launch { mediaRepo.update(it) } },
+                onImport = { titles, type, status ->
+                    scope.launch {
+                        mediaRepo.bulkInsert(
+                            titles.map { t ->
+                                MediaItem(
+                                    id = 0,
+                                    title = t,
+                                    type = type,
+                                    status = status
+                                )
+                            }
+                        )
+                    }
+                },
+                tmdbService = tmdbService
+            )
+        }
+    }
+}

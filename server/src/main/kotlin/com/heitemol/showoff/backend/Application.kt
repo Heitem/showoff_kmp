@@ -1,0 +1,102 @@
+package com.heitemol.showoff.backend
+
+import com.heitemol.showoff.backend.auth.JwtConfig
+import com.heitemol.showoff.backend.auth.authRoutes
+import com.heitemol.showoff.backend.client.TmdbClient
+import com.heitemol.showoff.backend.db.DatabaseFactory
+import com.heitemol.showoff.backend.db.MediaRepository
+import com.heitemol.showoff.backend.db.UserRepository
+import com.heitemol.showoff.backend.routes.imdbRoutes
+import com.heitemol.showoff.backend.routes.mediaRoutes
+import com.heitemol.showoff.shared.dto.ErrorResponse
+import io.ktor.http.*
+import io.ktor.serialization.kotlinx.json.*
+import io.ktor.server.application.*
+import io.ktor.server.auth.*
+import io.ktor.server.auth.jwt.*
+import io.ktor.server.netty.EngineMain
+import io.ktor.server.plugins.calllogging.*
+import io.ktor.server.plugins.contentnegotiation.*
+import io.ktor.server.plugins.cors.routing.*
+import io.ktor.server.plugins.defaultheaders.*
+import io.ktor.server.plugins.statuspages.*
+import io.ktor.server.response.*
+import io.ktor.server.routing.*
+import kotlinx.serialization.json.Json
+
+fun main(args: Array<String>) = EngineMain.main(args)
+
+fun Application.module() {
+    val apiKey = environment.config.propertyOrNull("tmdb.apiKey")?.getString().orEmpty()
+        .ifBlank { System.getenv("TMDB_API_KEY").orEmpty() }
+    check(apiKey.isNotBlank()) {
+        "TMDB_API_KEY is not set. Export it as an env var or add tmdb.apiKey to application.conf."
+    }
+    val tmdbTimeout = environment.config.property("tmdb.timeoutMillis").getString().toInt()
+    val tmdbCacheMinutes = environment.config.property("tmdb.cacheMinutes").getString().toLong()
+    val tmdbLanguage = environment.config.propertyOrNull("tmdb.language")?.getString() ?: "en-US"
+
+    val dbPath = environment.config.property("db.path").getString()
+
+    val jwtCfg = JwtConfig(
+        secret = environment.config.property("jwt.secret").getString(),
+        issuer = environment.config.property("jwt.issuer").getString(),
+        audience = environment.config.property("jwt.audience").getString(),
+        realm = environment.config.property("jwt.realm").getString(),
+        expiryDays = environment.config.property("jwt.expiryDays").getString().toLong(),
+    )
+    if (jwtCfg.secret.startsWith("dev-change-me")) {
+        log.warn("JWT secret is the default dev value — set JWT_SECRET before exposing this server.")
+    }
+
+    DatabaseFactory.init(dbPath)
+    val users = UserRepository()
+    val media = MediaRepository()
+    val tmdb = TmdbClient(apiKey, tmdbTimeout, tmdbCacheMinutes, tmdbLanguage)
+
+    install(DefaultHeaders)
+    install(CallLogging)
+    // CORS must be installed before routing/auth so the OPTIONS preflight gets a 2xx
+    // before any handler (incl. JWT challenges) sees the request. anyHost() is fine
+    // for a LAN-only service; lock it down to specific origins if you ever expose it.
+    install(CORS) {
+        anyHost()
+        allowMethod(HttpMethod.Options)
+        allowMethod(HttpMethod.Get)
+        allowMethod(HttpMethod.Post)
+        allowMethod(HttpMethod.Put)
+        allowMethod(HttpMethod.Delete)
+        allowHeader(HttpHeaders.ContentType)
+        allowHeader(HttpHeaders.Authorization)
+        allowCredentials = true
+    }
+    install(ContentNegotiation) {
+        json(Json { prettyPrint = true; ignoreUnknownKeys = true })
+    }
+    install(Authentication) {
+        jwt("auth-jwt") {
+            realm = jwtCfg.realm
+            verifier(jwtCfg.verifier)
+            validate { cred ->
+                val uid = cred.payload.getClaim("uid").asLong()
+                if (uid != null && cred.payload.audience.contains(jwtCfg.audience)) JWTPrincipal(cred.payload) else null
+            }
+            challenge { _, _ ->
+                call.respond(HttpStatusCode.Unauthorized, ErrorResponse("Invalid or missing token"))
+            }
+        }
+    }
+    install(StatusPages) {
+        exception<Throwable> { call, cause ->
+            call.application.log.error("Request failed", cause)
+            call.respond(HttpStatusCode.InternalServerError, ErrorResponse("Request failed", cause.message))
+        }
+    }
+
+    routing {
+        get("/health") { call.respondText("ok") }
+        imdbRoutes(tmdb)
+        authRoutes(users, jwtCfg)
+        mediaRoutes(media)
+    }
+}
