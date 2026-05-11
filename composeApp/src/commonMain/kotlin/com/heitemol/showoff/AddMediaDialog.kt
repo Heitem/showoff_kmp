@@ -185,6 +185,7 @@ fun AddMediaDialog(
                                 .height(120.dp)
                                 .clip(RoundedCornerShape(8.dp)),
                             url = posterUrl.takeIf { it.isNotBlank() },
+                            previewable = true,
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             if (locked) {
