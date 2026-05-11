@@ -68,6 +68,7 @@ fun ProfileBody(
     onLogout: () -> Unit = {},
     padding: PaddingValues = PaddingValues(),
 ) {
+    val scrollState = rememberScrollState()
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -78,7 +79,7 @@ fun ProfileBody(
                 .widthIn(max = MAX_CONTENT_WIDTH)
                 .fillMaxHeight()
                 .align(Alignment.TopCenter)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -114,6 +115,10 @@ fun ProfileBody(
 
             Spacer(Modifier.height(60.dp))
         }
+        DesktopVerticalScrollbar(
+            state = scrollState,
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight()
+        )
     }
 }
 

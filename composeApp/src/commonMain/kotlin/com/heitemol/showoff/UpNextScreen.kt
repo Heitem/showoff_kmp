@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -70,6 +71,7 @@ fun UpNextBody(
         .sortedByDescending { it.lastWatched ?: 0L }
         .take(12)
 
+    val scrollState = rememberScrollState()
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -80,7 +82,7 @@ fun UpNextBody(
                 .widthIn(max = MAX_CONTENT_WIDTH)
                 .fillMaxHeight()
                 .align(Alignment.TopCenter)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(vertical = 8.dp),
         ) {
             if (watching.isEmpty() && plan.isEmpty() && recent.isEmpty() && onHold.isEmpty()) {
@@ -151,6 +153,10 @@ fun UpNextBody(
                 Spacer(Modifier.height(80.dp))
             }
         }
+        DesktopVerticalScrollbar(
+            state = scrollState,
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight()
+        )
     }
 }
 
@@ -194,21 +200,29 @@ fun PosterRow(
     onEditItem: (MediaItem) -> Unit = {},
     onDeleteItem: (Long) -> Unit = {},
 ) {
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        items(items, key = { it.id }) { item ->
-            Box(modifier = Modifier.width(cardWidth)) {
-                MediaCardCompact(
-                    item = item,
-                    selected = editingItemId == item.id,
-                    onSelect = { onSelectItem(item) },
-                    onEdit = { onEditItem(item) },
-                    onDelete = { onDeleteItem(item.id) },
-                )
+    val listState = rememberLazyListState()
+    Box(modifier = Modifier.fillMaxWidth()) {
+        LazyRow(
+            state = listState,
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(items, key = { it.id }) { item ->
+                Box(modifier = Modifier.width(cardWidth)) {
+                    MediaCardCompact(
+                        item = item,
+                        selected = editingItemId == item.id,
+                        onSelect = { onSelectItem(item) },
+                        onEdit = { onEditItem(item) },
+                        onDelete = { onDeleteItem(item.id) },
+                    )
+                }
             }
         }
+        DesktopHorizontalScrollbar(
+            state = listState,
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+        )
     }
 }
 

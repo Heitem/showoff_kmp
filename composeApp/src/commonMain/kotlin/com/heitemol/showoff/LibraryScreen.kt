@@ -22,7 +22,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -190,41 +192,52 @@ fun LibraryBody(
                     EmptyState(selectedTab)
                 }
             } else if (isWide) {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(windowSize.gridColumns),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(sortedItems, key = { it.id }) { item ->
-                        MediaCardCompact(
-                            item = item,
-                            selected = editingItemId == item.id,
-                            onSelect = { onSelectItem(item) },
-                            onEdit = { onEditItem(item) },
-                            onDelete = { onDeleteItem(item.id) },
-                        )
+                val gridState = rememberLazyGridState()
+                Box {
+                    LazyVerticalGrid(
+                        state = gridState,
+                        columns = GridCells.Fixed(windowSize.gridColumns),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(sortedItems, key = { it.id }) { item ->
+                            MediaCardCompact(
+                                item = item,
+                                selected = editingItemId == item.id,
+                                onSelect = { onSelectItem(item) },
+                                onEdit = { onEditItem(item) },
+                                onDelete = { onDeleteItem(item.id) },
+                            )
+                        }
                     }
+                    DesktopVerticalScrollbar(
+                        state = gridState,
+                        modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight()
+                    )
                 }
             } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(sortedItems, key = { it.id }) { item ->
-                        AnimatedVisibility(
-                            visible = true,
-                            enter = fadeIn() + slideInVertically { it / 3 },
-                        ) {
-                            MediaCard(
+                val listState = rememberLazyListState()
+                Box {
+                    LazyColumn(
+                        state = listState,
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(sortedItems, key = { it.id }) { item ->
+                            AnimatedMediaCardEntry(
                                 item = item,
                                 selected = editingItemId == item.id,
                                 onEdit = { onEditItem(item) },
                                 onDelete = { onDeleteItem(item.id) },
                             )
                         }
+                        item { Spacer(Modifier.height(96.dp)) }
                     }
-                    item { Spacer(Modifier.height(96.dp)) }
+                    DesktopVerticalScrollbar(
+                        state = listState,
+                        modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight()
+                    )
                 }
             }
         }
@@ -240,27 +253,33 @@ private fun FilterChipsRow(
     onSelectTab: (Int) -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(scrollState)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        tabs.forEachIndexed { index, label ->
-            val count = when (index) {
-                1 -> items.count { it.type == MediaType.MOVIE }
-                2 -> items.count { it.type == MediaType.TV_SERIES }
-                3 -> items.count { it.type == MediaType.ANIME }
-                else -> items.size
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(scrollState)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            tabs.forEachIndexed { index, label ->
+                val count = when (index) {
+                    1 -> items.count { it.type == MediaType.MOVIE }
+                    2 -> items.count { it.type == MediaType.TV_SERIES }
+                    3 -> items.count { it.type == MediaType.ANIME }
+                    else -> items.size
+                }
+                FilterChip(
+                    label = label,
+                    count = count,
+                    selected = selectedTab == index,
+                    onClick = { onSelectTab(index) },
+                )
             }
-            FilterChip(
-                label = label,
-                count = count,
-                selected = selectedTab == index,
-                onClick = { onSelectTab(index) },
-            )
         }
+        DesktopHorizontalScrollbar(
+            state = scrollState,
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+        )
     }
 }
 
@@ -448,5 +467,25 @@ private fun EmptyState(selectedTab: Int = 0) {
                 color = TextTertiary,
             )
         }
+    }
+}
+
+@Composable
+private fun AnimatedMediaCardEntry(
+    item: MediaItem,
+    selected: Boolean,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    AnimatedVisibility(
+        visible = true,
+        enter = fadeIn() + slideInVertically { it / 3 },
+    ) {
+        MediaCard(
+            item = item,
+            selected = selected,
+            onEdit = onEdit,
+            onDelete = onDelete,
+        )
     }
 }

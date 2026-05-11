@@ -168,426 +168,345 @@ fun AddMediaDialog(
     val titleText = if (isEdit) "Edit Title" else "Add to Watchlist"
 
     val formContent: @Composable () -> Unit = {
-        Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            if (posterUrl.isNotBlank() || locked) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    AsyncPoster(
-                        modifier = Modifier
-                            .width(88.dp)
-                            .height(120.dp)
-                            .clip(RoundedCornerShape(8.dp)),
-                        url = posterUrl.takeIf { it.isNotBlank() },
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        if (locked) {
-                            Box(
-                                modifier = Modifier
-                                    .background(PrimaryPurple.copy(alpha = 0.2f), RoundedCornerShape(6.dp))
-                                    .padding(horizontal = 8.dp, vertical = 3.dp)
-                            ) {
-                                Text(
-                                    text = "Linked to TMDB",
-                                    fontSize = 11.sp,
-                                    color = PrimaryPurpleLight,
-                                    fontWeight = FontWeight.Medium
-                                )
+        val scrollState = rememberScrollState()
+        Box {
+            Column(
+                modifier = Modifier.verticalScroll(scrollState),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                if (posterUrl.isNotBlank() || locked) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        AsyncPoster(
+                            modifier = Modifier
+                                .width(88.dp)
+                                .height(120.dp)
+                                .clip(RoundedCornerShape(8.dp)),
+                            url = posterUrl.takeIf { it.isNotBlank() },
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            if (locked) {
+                                Box(
+                                    modifier = Modifier
+                                        .background(PrimaryPurple.copy(alpha = 0.2f), RoundedCornerShape(6.dp))
+                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                ) {
+                                    Text(
+                                        text = "Linked to TMDB",
+                                        fontSize = 11.sp,
+                                        color = PrimaryPurpleLight,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                TextButton(
+                                    onClick = { clearTmdbLink() },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                                ) {
+                                    Text(
+                                        text = "Edit manually",
+                                        fontSize = 12.sp,
+                                        color = TextSecondary
+                                    )
+                                }
                             }
-                            Spacer(Modifier.height(6.dp))
-                            TextButton(
-                                onClick = { clearTmdbLink() },
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                            ) {
-                                Text(
-                                    text = "Edit manually",
-                                    fontSize = 12.sp,
-                                    color = TextSecondary
+                        }
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "Type",
+                        color = TextSecondary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MediaType.entries.forEach { mediaType ->
+                            FilterChip(
+                                selected = type == mediaType,
+                                enabled = !locked,
+                                onClick = {
+                                    type = mediaType
+                                    searchResults = null
+                                },
+                                label = { Text(text = mediaType.label) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = mediaType.color,
+                                    selectedLabelColor = Color.White,
+                                    containerColor = DarkSurfaceVariant,
+                                    labelColor = TextSecondary,
+                                    disabledContainerColor = DarkSurfaceVariant,
+                                    disabledLabelColor = TextTertiary,
+                                    disabledSelectedContainerColor = mediaType.color.copy(alpha = 0.5f),
+                                    disabledLeadingIconColor = TextTertiary
+                                )
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        modifier = Modifier.weight(1f),
+                        value = title,
+                        onValueChange = {
+                            title = it
+                            if (searchResults != null) searchResults = null
+                        },
+                        label = { Text(text = "Title") },
+                        singleLine = true,
+                        enabled = !locked,
+                        colors = textFieldColors
+                    )
+                    if (canSearch && !locked) {
+                        IconButton(
+                            modifier = Modifier
+                                .size(52.dp)
+                                .background(DarkSurfaceVariant, RoundedCornerShape(12.dp)),
+                            onClick = { doSearch() },
+                            enabled = title.isNotBlank() && !isSearching,
+                        ) {
+                            if (isSearching) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    color = PrimaryPurple,
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(
+                                    Icons.Default.Search,
+                                    contentDescription = "Search TMDB",
+                                    tint = PrimaryPurpleLight
                                 )
                             }
                         }
                     }
                 }
-            }
 
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "Type",
-                    color = TextSecondary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MediaType.entries.forEach { mediaType ->
-                        FilterChip(
-                            selected = type == mediaType,
-                            enabled = !locked,
-                            onClick = {
-                                type = mediaType
-                                searchResults = null
-                            },
-                            label = { Text(text = mediaType.label) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = mediaType.color,
-                                selectedLabelColor = Color.White,
-                                containerColor = DarkSurfaceVariant,
-                                labelColor = TextSecondary,
-                                disabledContainerColor = DarkSurfaceVariant,
-                                disabledLabelColor = TextTertiary,
-                                disabledSelectedContainerColor = mediaType.color.copy(alpha = 0.5f),
-                                disabledLeadingIconColor = TextTertiary
+                searchResults?.let { results ->
+                    if (results.isEmpty()) {
+                        Text(
+                            modifier = Modifier.padding(start = 4.dp),
+                            text = "No results found",
+                            color = TextTertiary,
+                            fontSize = 13.sp,
+                        )
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(DarkSurfaceVariant, RoundedCornerShape(12.dp))
+                                .padding(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            results.take(6).forEach { result ->
+                                val resultType = when (result.type.lowercase()) {
+                                    "movie" -> MediaType.MOVIE
+                                    else -> MediaType.TV_SERIES
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable { selectResult(result) }
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    AsyncPoster(
+                                        modifier = Modifier
+                                            .width(32.dp)
+                                            .height(48.dp)
+                                            .clip(RoundedCornerShape(4.dp)),
+                                        url = result.posterUrl,
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = result.title,
+                                            color = TextPrimary,
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 14.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        if (result.year != null) {
+                                            Text(
+                                                text = "${result.year}",
+                                                color = TextTertiary,
+                                                fontSize = 12.sp
+                                            )
+                                        }
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .background(
+                                                resultType.color.copy(alpha = 0.18f),
+                                                RoundedCornerShape(6.dp)
+                                            )
+                                            .padding(horizontal = 7.dp, vertical = 3.dp)
+                                    ) {
+                                        Text(
+                                            text = resultType.label,
+                                            color = resultType.color,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
+                                }
+                            }
+                            if (results.size > 6) {
+                                Text(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                    text = "+ ${results.size - 6} more…",
+                                    color = TextTertiary,
+                                    fontSize = 12.sp,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        modifier = Modifier.weight(1f),
+                        value = yearText,
+                        onValueChange = { yearText = it.filter { c -> c.isDigit() }.take(4) },
+                        label = { Text(text = "Year") },
+                        singleLine = true,
+                        enabled = !locked,
+                        colors = textFieldColors
+                    )
+                    OutlinedTextField(
+                        modifier = Modifier.weight(1.5f),
+                        value = genre,
+                        onValueChange = { genre = it },
+                        label = { Text(text = "Genre") },
+                        singleLine = true,
+                        enabled = !locked,
+                        colors = textFieldColors
+                    )
+                }
+
+                if (tmdbRating > 0f) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(16.dp),
+                            imageVector = Icons.Default.Star,
+                            contentDescription = null,
+                            tint = PrimaryPurpleLight
+                        )
+                        Text(
+                            text = "TMDB rating: ${formatRating(tmdbRating)}/10",
+                            fontSize = 13.sp,
+                            color = TextSecondary,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+
+                if (status != WatchStatus.PLAN_TO_WATCH) {
+                    Column {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Your rating",
+                                color = TextSecondary,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    modifier = Modifier.size(16.dp),
+                                    imageVector = Icons.Default.Star,
+                                    contentDescription = null,
+                                    tint = Color(0xFFFBBF24)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = "${formatRating(rating)}/10",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = TextPrimary
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Slider(
+                            value = rating,
+                            onValueChange = { rating = it },
+                            valueRange = 0f..10f,
+                            steps = 19,
+                            colors = SliderDefaults.colors(
+                                thumbColor = PrimaryPurple,
+                                activeTrackColor = PrimaryPurple,
+                                inactiveTrackColor = DarkSurfaceHigh
                             )
                         )
                     }
                 }
-            }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedTextField(
-                    modifier = Modifier.weight(1f),
-                    value = title,
-                    onValueChange = {
-                        title = it
-                        if (searchResults != null) searchResults = null
-                    },
-                    label = { Text(text = "Title") },
-                    singleLine = true,
-                    enabled = !locked,
-                    colors = textFieldColors
-                )
-                if (canSearch && !locked) {
-                    IconButton(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .background(DarkSurfaceVariant, RoundedCornerShape(12.dp)),
-                        onClick = { doSearch() },
-                        enabled = title.isNotBlank() && !isSearching,
-                    ) {
-                        if (isSearching) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                color = PrimaryPurple,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(
-                                Icons.Default.Search,
-                                contentDescription = "Search TMDB",
-                                tint = PrimaryPurpleLight
-                            )
-                        }
-                    }
-                }
-            }
-
-            searchResults?.let { results ->
-                if (results.isEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        modifier = Modifier.padding(start = 4.dp),
-                        text = "No results found",
-                        color = TextTertiary,
-                        fontSize = 13.sp,
-                    )
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(DarkSurfaceVariant, RoundedCornerShape(12.dp))
-                            .padding(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        results.take(6).forEach { result ->
-                            val resultType = when (result.type.lowercase()) {
-                                "movie" -> MediaType.MOVIE
-                                else -> MediaType.TV_SERIES
-                            }
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable { selectResult(result) }
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                AsyncPoster(
-                                    modifier = Modifier
-                                        .width(32.dp)
-                                        .height(48.dp)
-                                        .clip(RoundedCornerShape(4.dp)),
-                                    url = result.posterUrl,
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = result.title,
-                                        color = TextPrimary,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 14.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    if (result.year != null) {
-                                        Text(
-                                            text = "${result.year}",
-                                            color = TextTertiary,
-                                            fontSize = 12.sp
-                                        )
-                                    }
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .background(
-                                            resultType.color.copy(alpha = 0.18f),
-                                            RoundedCornerShape(6.dp)
-                                        )
-                                        .padding(horizontal = 7.dp, vertical = 3.dp)
-                                ) {
-                                    Text(
-                                        text = resultType.label,
-                                        color = resultType.color,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-                            }
-                        }
-                        if (results.size > 6) {
-                            Text(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                                text = "+ ${results.size - 6} more…",
-                                color = TextTertiary,
-                                fontSize = 12.sp,
-                            )
-                        }
-                    }
-                }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    modifier = Modifier.weight(1f),
-                    value = yearText,
-                    onValueChange = { yearText = it.filter { c -> c.isDigit() }.take(4) },
-                    label = { Text(text = "Year") },
-                    singleLine = true,
-                    enabled = !locked,
-                    colors = textFieldColors
-                )
-                OutlinedTextField(
-                    modifier = Modifier.weight(1.5f),
-                    value = genre,
-                    onValueChange = { genre = it },
-                    label = { Text(text = "Genre") },
-                    singleLine = true,
-                    enabled = !locked,
-                    colors = textFieldColors
-                )
-            }
-
-            if (tmdbRating > 0f) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        modifier = Modifier.size(16.dp),
-                        imageVector = Icons.Default.Star,
-                        contentDescription = null,
-                        tint = PrimaryPurpleLight
-                    )
-                    Text(
-                        text = "TMDB rating: ${formatRating(tmdbRating)}/10",
-                        fontSize = 13.sp,
+                        text = "Status",
                         color = TextSecondary,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
                     )
-                }
-            }
-
-            if (status != WatchStatus.PLAN_TO_WATCH) {
-                Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        allowedStatuses.forEach { watchStatus ->
+                            FilterChip(
+                                selected = status == watchStatus,
+                                onClick = { status = watchStatus },
+                                label = {
+                                    Text(
+                                        text = watchStatus.label,
+                                        fontSize = 12.sp
+                                    )
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = watchStatus.color,
+                                    selectedLabelColor = Color.White,
+                                    containerColor = DarkSurfaceVariant,
+                                    labelColor = TextSecondary
+                                )
+                            )
+                        }
+                    }
+                }
+
+                val isMovie = type == MediaType.MOVIE
+                val showWatchedDates = isMovie && status == WatchStatus.COMPLETED
+                val showLastEpisode = !isMovie &&
+                    (status == WatchStatus.ON_HOLD || status == WatchStatus.DROPPED)
+
+                if (showWatchedDates) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "Your rating",
+                            text = "Watched on",
                             color = TextSecondary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium
                         )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                modifier = Modifier.size(16.dp),
-                                imageVector = Icons.Default.Star,
-                                contentDescription = null,
-                                tint = Color(0xFFFBBF24)
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = "${formatRating(rating)}/10",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = TextPrimary
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Slider(
-                        value = rating,
-                        onValueChange = { rating = it },
-                        valueRange = 0f..10f,
-                        steps = 19,
-                        colors = SliderDefaults.colors(
-                            thumbColor = PrimaryPurple,
-                            activeTrackColor = PrimaryPurple,
-                            inactiveTrackColor = DarkSurfaceHigh
-                        )
-                    )
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "Status",
-                    color = TextSecondary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    allowedStatuses.forEach { watchStatus ->
-                        FilterChip(
-                            selected = status == watchStatus,
-                            onClick = { status = watchStatus },
-                            label = {
-                                Text(
-                                    text = watchStatus.label,
-                                    fontSize = 12.sp
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = watchStatus.color,
-                                selectedLabelColor = Color.White,
-                                containerColor = DarkSurfaceVariant,
-                                labelColor = TextSecondary
-                            )
-                        )
-                    }
-                }
-            }
-
-            val isMovie = type == MediaType.MOVIE
-            val showWatchedDates = isMovie && status == WatchStatus.COMPLETED
-            val showLastEpisode = !isMovie &&
-                (status == WatchStatus.ON_HOLD || status == WatchStatus.DROPPED)
-
-            if (showWatchedDates) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "Watched on",
-                        color = TextSecondary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        watchedDates.sortedDescending().forEach { ts ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(DarkSurfaceVariant, RoundedCornerShape(8.dp))
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    modifier = Modifier.weight(1f),
-                                    text = formatDate(ts),
-                                    color = TextPrimary,
-                                    fontSize = 13.sp,
-                                )
-                                IconButton(
-                                    modifier = Modifier.size(24.dp),
-                                    onClick = { watchedDates = watchedDates - ts },
-                                ) {
-                                    Icon(
-                                        modifier = Modifier.size(14.dp),
-                                        imageVector = Icons.Default.Close,
-                                        contentDescription = "Remove date",
-                                        tint = TextTertiary
-                                    )
-                                }
-                            }
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            OutlinedTextField(
-                                modifier = Modifier.weight(1f),
-                                value = newDateText,
-                                onValueChange = { newDateText = it },
-                                placeholder = {
-                                    Text(
-                                        text = "YYYY-MM-DD",
-                                        fontSize = 13.sp
-                                    )
-                                },
-                                singleLine = true,
-                                colors = textFieldColors
-                            )
-                            TextButton(onClick = {
-                                parseDateOrNull(newDateText)?.let {
-                                    watchedDates = watchedDates + it
-                                    newDateText = ""
-                                }
-                            }) {
-                                Text(
-                                    text = "Add",
-                                    color = PrimaryPurpleLight,
-                                    fontSize = 13.sp
-                                )
-                            }
-                            TextButton(onClick = {
-                                watchedDates = watchedDates + currentTimeMillis()
-                            }) {
-                                Text(
-                                    text = "Today",
-                                    color = PrimaryPurpleLight,
-                                    fontSize = 13.sp
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (showLastEpisode) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "Last episode watched",
-                        color = TextSecondary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        episodeWatches
-                            .sortedByDescending { it.watchedAt ?: Long.MIN_VALUE }
-                            .forEach { entry ->
+                            watchedDates.sortedDescending().forEach { ts ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -597,117 +516,205 @@ fun AddMediaDialog(
                                 ) {
                                     Text(
                                         modifier = Modifier.weight(1f),
-                                        text = formatEpisodeWatchEntry(entry),
+                                        text = formatDate(ts),
                                         color = TextPrimary,
                                         fontSize = 13.sp,
                                     )
                                     IconButton(
                                         modifier = Modifier.size(24.dp),
-                                        onClick = { episodeWatches = episodeWatches - entry },
+                                        onClick = { watchedDates = watchedDates - ts },
                                     ) {
                                         Icon(
                                             modifier = Modifier.size(14.dp),
                                             imageVector = Icons.Default.Close,
-                                            contentDescription = "Remove episode",
+                                            contentDescription = "Remove date",
                                             tint = TextTertiary
                                         )
                                     }
                                 }
                             }
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedTextField(
-                                modifier = Modifier.weight(1f),
-                                value = newEpisodeSeasonText,
-                                onValueChange = {
-                                    newEpisodeSeasonText = it.filter { c -> c.isDigit() }.take(3)
-                                },
-                                label = { Text(text = "Season") },
-                                singleLine = true,
-                                colors = textFieldColors
-                            )
-                            OutlinedTextField(
-                                modifier = Modifier.weight(1f),
-                                value = newEpisodeNumberText,
-                                onValueChange = {
-                                    newEpisodeNumberText = it.filter { c -> c.isDigit() }.take(4)
-                                },
-                                label = { Text(text = "Episode") },
-                                singleLine = true,
-                                colors = textFieldColors
-                            )
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedTextField(
-                                modifier = Modifier.weight(1f),
-                                value = newEpisodeDateText,
-                                onValueChange = { newEpisodeDateText = it },
-                                placeholder = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedTextField(
+                                    modifier = Modifier.weight(1f),
+                                    value = newDateText,
+                                    onValueChange = { newDateText = it },
+                                    placeholder = {
+                                        Text(
+                                            text = "YYYY-MM-DD",
+                                            fontSize = 13.sp
+                                        )
+                                    },
+                                    singleLine = true,
+                                    colors = textFieldColors
+                                )
+                                TextButton(onClick = {
+                                    parseDateOrNull(newDateText)?.let {
+                                        watchedDates = watchedDates + it
+                                        newDateText = ""
+                                    }
+                                }) {
                                     Text(
-                                        text = "YYYY-MM-DD",
+                                        text = "Add",
+                                        color = PrimaryPurpleLight,
                                         fontSize = 13.sp
                                     )
-                                },
-                                singleLine = true,
-                                colors = textFieldColors
-                            )
-                            TextButton(onClick = {
-                                val season = newEpisodeSeasonText.toIntOrNull()
-                                val episode = newEpisodeNumberText.toIntOrNull()
-                                val date = parseDateOrNull(newEpisodeDateText)
-                                if (season != null || episode != null || date != null) {
-                                    episodeWatches = episodeWatches +
-                                        EpisodeWatch(season, episode, date)
-                                    newEpisodeSeasonText = ""
-                                    newEpisodeNumberText = ""
-                                    newEpisodeDateText = ""
                                 }
-                            }) {
-                                Text(
-                                    text = "Add",
-                                    color = PrimaryPurpleLight,
-                                    fontSize = 13.sp
-                                )
-                            }
-                            TextButton(onClick = {
-                                newEpisodeDateText = formatDateIso(currentTimeMillis())
-                            }) {
-                                Text(
-                                    text = "Today",
-                                    color = PrimaryPurpleLight,
-                                    fontSize = 13.sp
-                                )
+                                TextButton(onClick = {
+                                    watchedDates = watchedDates + currentTimeMillis()
+                                }) {
+                                    Text(
+                                        text = "Today",
+                                        color = PrimaryPurpleLight,
+                                        fontSize = 13.sp
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            if (plot.isNotBlank() || locked) {
+                if (showLastEpisode) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "Last episode watched",
+                            color = TextSecondary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            episodeWatches
+                                .sortedByDescending { it.watchedAt ?: Long.MIN_VALUE }
+                                .forEach { entry ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(DarkSurfaceVariant, RoundedCornerShape(8.dp))
+                                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            modifier = Modifier.weight(1f),
+                                            text = formatEpisodeWatchEntry(entry),
+                                            color = TextPrimary,
+                                            fontSize = 13.sp,
+                                        )
+                                        IconButton(
+                                            modifier = Modifier.size(24.dp),
+                                            onClick = { episodeWatches = episodeWatches - entry },
+                                        ) {
+                                            Icon(
+                                                modifier = Modifier.size(14.dp),
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = "Remove episode",
+                                                tint = TextTertiary
+                                            )
+                                        }
+                                    }
+                                }
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedTextField(
+                                    modifier = Modifier.weight(1f),
+                                    value = newEpisodeSeasonText,
+                                    onValueChange = {
+                                        newEpisodeSeasonText = it.filter { c -> c.isDigit() }.take(3)
+                                    },
+                                    label = { Text(text = "Season") },
+                                    singleLine = true,
+                                    colors = textFieldColors
+                                )
+                                OutlinedTextField(
+                                    modifier = Modifier.weight(1f),
+                                    value = newEpisodeNumberText,
+                                    onValueChange = {
+                                        newEpisodeNumberText = it.filter { c -> c.isDigit() }.take(4)
+                                    },
+                                    label = { Text(text = "Episode") },
+                                    singleLine = true,
+                                    colors = textFieldColors
+                                )
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedTextField(
+                                    modifier = Modifier.weight(1f),
+                                    value = newEpisodeDateText,
+                                    onValueChange = { newEpisodeDateText = it },
+                                    placeholder = {
+                                        Text(
+                                            text = "YYYY-MM-DD",
+                                            fontSize = 13.sp
+                                        )
+                                    },
+                                    singleLine = true,
+                                    colors = textFieldColors
+                                )
+                                TextButton(onClick = {
+                                    val season = newEpisodeSeasonText.toIntOrNull()
+                                    val episode = newEpisodeNumberText.toIntOrNull()
+                                    val date = parseDateOrNull(newEpisodeDateText)
+                                    if (season != null || episode != null || date != null) {
+                                        episodeWatches = episodeWatches +
+                                            EpisodeWatch(season, episode, date)
+                                        newEpisodeSeasonText = ""
+                                        newEpisodeNumberText = ""
+                                        newEpisodeDateText = ""
+                                    }
+                                }) {
+                                    Text(
+                                        text = "Add",
+                                        color = PrimaryPurpleLight,
+                                        fontSize = 13.sp
+                                    )
+                                }
+                                TextButton(onClick = {
+                                    newEpisodeDateText = formatDateIso(currentTimeMillis())
+                                }) {
+                                    Text(
+                                        text = "Today",
+                                        color = PrimaryPurpleLight,
+                                        fontSize = 13.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (plot.isNotBlank() || locked) {
+                    OutlinedTextField(
+                        modifier = Modifier.fillMaxWidth(),
+                        value = plot,
+                        onValueChange = { plot = it },
+                        label = { Text("Plot (from TMDB)") },
+                        minLines = 2,
+                        maxLines = 4,
+                        enabled = !locked,
+                        colors = textFieldColors
+                    )
+                }
+
                 OutlinedTextField(
                     modifier = Modifier.fillMaxWidth(),
-                    value = plot,
-                    onValueChange = { plot = it },
-                    label = { Text("Plot (from TMDB)") },
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text("Your notes (optional)") },
                     minLines = 2,
-                    maxLines = 4,
-                    enabled = !locked,
+                    maxLines = 3,
                     colors = textFieldColors
                 )
             }
-
-            OutlinedTextField(
-                modifier = Modifier.fillMaxWidth(),
-                value = notes,
-                onValueChange = { notes = it },
-                label = { Text("Your notes (optional)") },
-                minLines = 2,
-                maxLines = 3,
-                colors = textFieldColors
+            DesktopVerticalScrollbar(
+                state = scrollState,
+                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight()
             )
         }
     }

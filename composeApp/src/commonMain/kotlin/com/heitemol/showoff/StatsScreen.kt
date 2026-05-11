@@ -62,6 +62,7 @@ fun StatsBody(
     windowSize: WindowSize = WindowSize(1080.dp, 1920.dp),
     padding: PaddingValues = PaddingValues(),
 ) {
+    val scrollState = rememberScrollState()
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -72,7 +73,7 @@ fun StatsBody(
                 .widthIn(max = MAX_CONTENT_WIDTH)
                 .fillMaxHeight()
                 .align(Alignment.TopCenter)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -129,6 +130,10 @@ fun StatsBody(
                 Spacer(Modifier.height(80.dp))
             }
         }
+        DesktopVerticalScrollbar(
+            state = scrollState,
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight()
+        )
     }
 }
 
