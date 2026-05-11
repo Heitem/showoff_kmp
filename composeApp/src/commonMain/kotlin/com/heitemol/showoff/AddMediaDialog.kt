@@ -412,46 +412,48 @@ fun AddMediaDialog(
                 }
             }
 
-            Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Your rating",
-                        color = TextSecondary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            modifier = Modifier.size(16.dp),
-                            imageVector = Icons.Default.Star,
-                            contentDescription = null,
-                            tint = Color(0xFFFBBF24)
-                        )
-                        Spacer(Modifier.width(4.dp))
+            if (status != WatchStatus.PLAN_TO_WATCH) {
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            text = "${formatRating(rating)}/10",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = TextPrimary
+                            text = "Your rating",
+                            color = TextSecondary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
                         )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                modifier = Modifier.size(16.dp),
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                tint = Color(0xFFFBBF24)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = "${formatRating(rating)}/10",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextPrimary
+                            )
+                        }
                     }
-                }
-                Spacer(Modifier.height(4.dp))
-                Slider(
-                    value = rating,
-                    onValueChange = { rating = it },
-                    valueRange = 0f..10f,
-                    steps = 19,
-                    colors = SliderDefaults.colors(
-                        thumbColor = PrimaryPurple,
-                        activeTrackColor = PrimaryPurple,
-                        inactiveTrackColor = DarkSurfaceHigh
+                    Spacer(Modifier.height(4.dp))
+                    Slider(
+                        value = rating,
+                        onValueChange = { rating = it },
+                        valueRange = 0f..10f,
+                        steps = 19,
+                        colors = SliderDefaults.colors(
+                            thumbColor = PrimaryPurple,
+                            activeTrackColor = PrimaryPurple,
+                            inactiveTrackColor = DarkSurfaceHigh
+                        )
                     )
-                )
+                }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -718,7 +720,7 @@ fun AddMediaDialog(
                     title = title.trim(),
                     type = type,
                     year = yearText.toIntOrNull(),
-                    rating = rating,
+                    rating = if (status == WatchStatus.PLAN_TO_WATCH) 0f else rating,
                     status = status,
                     genre = genre.trim(),
                     notes = notes.trim(),

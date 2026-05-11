@@ -194,7 +194,7 @@ fun MediaCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    if (item.rating > 0f) {
+                    if (item.rating > 0f && item.status != WatchStatus.PLAN_TO_WATCH) {
                         RatingChip(
                             value = item.rating,
                             label = "You",

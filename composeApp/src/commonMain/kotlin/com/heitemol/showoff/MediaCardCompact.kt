@@ -99,9 +99,10 @@ fun MediaCardCompact(
                         color = Color.White
                     )
                 }
-                if (item.rating > 0f || item.tmdbRating > 0f) {
-                    val r = if (item.rating > 0f) item.rating else item.tmdbRating
-                    val tint = if (item.rating > 0f) Color(0xFFFBBF24) else PrimaryPurpleLight
+                val showPersonalRating = item.rating > 0f && item.status != WatchStatus.PLAN_TO_WATCH
+                if (showPersonalRating || item.tmdbRating > 0f) {
+                    val r = if (showPersonalRating) item.rating else item.tmdbRating
+                    val tint = if (showPersonalRating) Color(0xFFFBBF24) else PrimaryPurpleLight
                     Row(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
