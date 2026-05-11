@@ -6,6 +6,8 @@ import com.heitemol.showoff.db.ShowOffDatabase
 import com.heitemol.showoff.shared.model.MediaItem
 import com.heitemol.showoff.shared.model.MediaType
 import com.heitemol.showoff.shared.model.WatchStatus
+import com.heitemol.showoff.shared.model.decodeEpisodeWatches
+import com.heitemol.showoff.shared.model.encodeEpisodeWatches
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -34,7 +36,8 @@ class MediaRepository(database: ShowOffDatabase) {
             tmdbRating = item.tmdbRating.toDouble(),
             plot = item.plot,
             watchedDates = item.watchedDates.joinToString(","),
-            tmdbId = item.tmdbId
+            tmdbId = item.tmdbId,
+            episodeWatches = encodeEpisodeWatches(item.episodeWatches)
         )
     }
 
@@ -52,6 +55,7 @@ class MediaRepository(database: ShowOffDatabase) {
             plot = item.plot,
             watchedDates = item.watchedDates.joinToString(","),
             tmdbId = item.tmdbId,
+            episodeWatches = encodeEpisodeWatches(item.episodeWatches),
             id = item.id
         )
     }
@@ -75,7 +79,8 @@ class MediaRepository(database: ShowOffDatabase) {
                     tmdbRating = item.tmdbRating.toDouble(),
                     plot = item.plot,
                     watchedDates = item.watchedDates.joinToString(","),
-                    tmdbId = item.tmdbId
+                    tmdbId = item.tmdbId,
+                    episodeWatches = encodeEpisodeWatches(item.episodeWatches)
                 )
             }
         }
@@ -95,5 +100,6 @@ private fun MediaEntryDb.toDomain() = MediaItem(
     tmdbRating = tmdbRating.toFloat(),
     plot = plot,
     watchedDates = watchedDates.split(',').mapNotNull { it.trim().toLongOrNull() },
-    tmdbId = tmdbId
+    tmdbId = tmdbId,
+    episodeWatches = decodeEpisodeWatches(episodeWatches)
 )

@@ -223,14 +223,30 @@ fun MediaCard(
                     }
                 }
 
-                item.lastWatched?.let { ts ->
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = "Last watched ${formatDate(ts)}" +
-                            if (item.watchedDates.size > 1) " · ${item.watchedDates.size}×" else "",
-                        fontSize = 11.sp,
-                        color = TextTertiary
-                    )
+                val isMovie = item.type == MediaType.MOVIE
+                val showWatchedDates = isMovie && item.status == WatchStatus.COMPLETED
+                val showLastEpisode = !isMovie &&
+                    (item.status == WatchStatus.ON_HOLD || item.status == WatchStatus.DROPPED)
+
+                if (showWatchedDates) {
+                    item.lastWatched?.let { ts ->
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "Watched on ${formatDate(ts)}" +
+                                if (item.watchedDates.size > 1) " · ${item.watchedDates.size}×" else "",
+                            fontSize = 11.sp,
+                            color = TextTertiary
+                        )
+                    }
+                } else if (showLastEpisode) {
+                    formatLastEpisode(item)?.let { label ->
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = label,
+                            fontSize = 11.sp,
+                            color = TextTertiary
+                        )
+                    }
                 }
 
                 if (item.notes.isNotBlank()) {
@@ -281,4 +297,18 @@ private fun RatingChip(
 fun formatRating(rating: Float): String {
     val rounded = (rating * 10).roundToInt() / 10.0
     return if (rounded == rounded.toInt().toDouble()) "${rounded.toInt()}.0" else "$rounded"
+}
+
+fun formatLastEpisode(item: MediaItem): String? {
+    val latest = item.latestEpisodeWatch ?: return null
+    val episodeLabel = when {
+        latest.season != null && latest.episode != null -> "S${latest.season}E${latest.episode}"
+        latest.season != null -> "S${latest.season}"
+        latest.episode != null -> "E${latest.episode}"
+        else -> null
+    }
+    val parts = listOfNotNull(episodeLabel, latest.watchedAt?.let { formatDate(it) })
+    if (parts.isEmpty()) return null
+    val suffix = if (item.episodeWatches.size > 1) " · ${item.episodeWatches.size}×" else ""
+    return "Last episode " + parts.joinToString(" · ") + suffix
 }

@@ -17,6 +17,12 @@ actual fun formatDate(epochMillis: Long): String =
         .toLocalDate()
         .format(displayFormatter)
 
+actual fun formatDateIso(epochMillis: Long): String =
+    Instant.ofEpochMilli(epochMillis)
+        .atZone(ZoneId.systemDefault())
+        .toLocalDate()
+        .format(DateTimeFormatter.ISO_LOCAL_DATE)
+
 actual fun parseDateOrNull(text: String): Long? = runCatching {
     LocalDate.parse(text.trim())
         .atStartOfDay(ZoneId.systemDefault())

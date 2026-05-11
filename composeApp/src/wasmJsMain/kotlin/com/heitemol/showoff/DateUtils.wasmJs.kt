@@ -18,6 +18,17 @@ private external fun jsNow(): Double
 )
 private external fun jsFormatDate(epochMillis: Double): String
 
+@JsFun(
+    """(ms) => {
+        const d = new Date(ms);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+    }"""
+)
+private external fun jsFormatDateIso(epochMillis: Double): String
+
 /**
  * Parse "YYYY-MM-DD" as a local-midnight epoch. Returns NaN on failure.
  * We deliberately split on '-' rather than passing to `new Date(str)`: that
@@ -37,6 +48,8 @@ private external fun jsParseDate(text: String): Double
 actual fun currentTimeMillis(): Long = jsNow().toLong()
 
 actual fun formatDate(epochMillis: Long): String = jsFormatDate(epochMillis.toDouble())
+
+actual fun formatDateIso(epochMillis: Long): String = jsFormatDateIso(epochMillis.toDouble())
 
 actual fun parseDateOrNull(text: String): Long? {
     val ms = jsParseDate(text)

@@ -1,8 +1,10 @@
 package com.heitemol.showoff.data
 
 import com.heitemol.showoff.network.MediaApi
+import com.heitemol.showoff.shared.dto.EpisodeWatchDto
 import com.heitemol.showoff.shared.dto.MediaItemDto
 import com.heitemol.showoff.shared.dto.MediaUpsertRequest
+import com.heitemol.showoff.shared.model.EpisodeWatch
 import com.heitemol.showoff.shared.model.MediaItem
 import com.heitemol.showoff.shared.model.MediaType
 import com.heitemol.showoff.shared.model.WatchStatus
@@ -69,6 +71,9 @@ private fun MediaItem.toUpsert() = MediaUpsertRequest(
     plot = plot,
     watchedDates = watchedDates,
     tmdbId = tmdbId,
+    episodeWatches = episodeWatches.map {
+        EpisodeWatchDto(it.season, it.episode, it.watchedAt)
+    },
 )
 
 private fun MediaItemDto.toDomain() = MediaItem(
@@ -85,4 +90,7 @@ private fun MediaItemDto.toDomain() = MediaItem(
     plot = plot,
     watchedDates = watchedDates,
     tmdbId = tmdbId,
+    episodeWatches = episodeWatches.map {
+        EpisodeWatch(it.season, it.episode, it.watchedAt)
+    },
 )

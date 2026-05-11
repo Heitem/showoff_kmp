@@ -21,6 +21,34 @@ enum class WatchStatus(val label: String) {
     }
 }
 
+data class EpisodeWatch(
+    val season: Int? = null,
+    val episode: Int? = null,
+    val watchedAt: Long? = null,
+) {
+    val isEmpty: Boolean get() = season == null && episode == null && watchedAt == null
+}
+
+/** Encode a list of [EpisodeWatch] as a single string for storage in a text column. */
+fun encodeEpisodeWatches(items: List<EpisodeWatch>): String =
+    items.joinToString(";") {
+        "${it.season ?: ""}|${it.episode ?: ""}|${it.watchedAt ?: ""}"
+    }
+
+/** Decode the text-column form produced by [encodeEpisodeWatches]. */
+fun decodeEpisodeWatches(text: String): List<EpisodeWatch> {
+    if (text.isBlank()) return emptyList()
+    return text.split(";").mapNotNull { entry ->
+        val parts = entry.split("|")
+        if (parts.size < 3) return@mapNotNull null
+        EpisodeWatch(
+            season = parts[0].toIntOrNull(),
+            episode = parts[1].toIntOrNull(),
+            watchedAt = parts[2].toLongOrNull(),
+        ).takeUnless { it.isEmpty }
+    }
+}
+
 data class MediaItem(
     val id: Long,
     val title: String,
@@ -34,10 +62,21 @@ data class MediaItem(
     val tmdbRating: Float = 0f,
     val plot: String = "",
     val watchedDates: List<Long> = emptyList(),
-    val tmdbId: String = ""
+    val tmdbId: String = "",
+    val episodeWatches: List<EpisodeWatch> = emptyList(),
 ) {
     val lastWatched: Long? get() = watchedDates.maxOrNull()
     val isFromTmdb: Boolean get() = tmdbId.isNotBlank()
+
+    /** Most recent episode watch — by date when present, otherwise by (season, episode). */
+    val latestEpisodeWatch: EpisodeWatch?
+        get() = episodeWatches.maxWithOrNull(
+            compareBy(
+                { it.watchedAt ?: Long.MIN_VALUE },
+                { it.season ?: Int.MIN_VALUE },
+                { it.episode ?: Int.MIN_VALUE },
+            )
+        )
 }
 
 enum class SortOption(val label: String) {

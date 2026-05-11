@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.heitemol.showoff.shared.dto.TmdbSearchResult
 import com.heitemol.showoff.shared.dto.TmdbTitleDetail
+import com.heitemol.showoff.shared.model.EpisodeWatch
 import com.heitemol.showoff.shared.model.MediaItem
 import com.heitemol.showoff.shared.model.MediaType
 import com.heitemol.showoff.shared.model.WatchStatus
@@ -87,6 +88,10 @@ fun AddMediaDialog(
     var tmdbId by remember { mutableStateOf(initial?.tmdbId ?: "") }
     var watchedDates by remember { mutableStateOf(initial?.watchedDates ?: emptyList()) }
     var newDateText by remember { mutableStateOf("") }
+    var episodeWatches by remember { mutableStateOf(initial?.episodeWatches ?: emptyList()) }
+    var newEpisodeSeasonText by remember { mutableStateOf("") }
+    var newEpisodeNumberText by remember { mutableStateOf("") }
+    var newEpisodeDateText by remember { mutableStateOf("") }
 
     // Locked when this entry is tied to a TMDB record; user can unlock to edit manually.
     var locked by remember { mutableStateOf(initial?.isFromTmdb == true) }
@@ -481,80 +486,200 @@ fun AddMediaDialog(
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "Watched on",
-                    color = TextSecondary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    watchedDates.sortedDescending().forEach { ts ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(DarkSurfaceVariant, RoundedCornerShape(8.dp))
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                modifier = Modifier.weight(1f),
-                                text = formatDate(ts),
-                                color = TextPrimary,
-                                fontSize = 13.sp,
-                            )
-                            IconButton(
-                                modifier = Modifier.size(24.dp),
-                                onClick = { watchedDates = watchedDates - ts },
+            val isMovie = type == MediaType.MOVIE
+            val showWatchedDates = isMovie && status == WatchStatus.COMPLETED
+            val showLastEpisode = !isMovie &&
+                (status == WatchStatus.ON_HOLD || status == WatchStatus.DROPPED)
+
+            if (showWatchedDates) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "Watched on",
+                        color = TextSecondary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        watchedDates.sortedDescending().forEach { ts ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(DarkSurfaceVariant, RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    modifier = Modifier.size(14.dp),
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = "Remove date",
-                                    tint = TextTertiary
+                                Text(
+                                    modifier = Modifier.weight(1f),
+                                    text = formatDate(ts),
+                                    color = TextPrimary,
+                                    fontSize = 13.sp,
+                                )
+                                IconButton(
+                                    modifier = Modifier.size(24.dp),
+                                    onClick = { watchedDates = watchedDates - ts },
+                                ) {
+                                    Icon(
+                                        modifier = Modifier.size(14.dp),
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Remove date",
+                                        tint = TextTertiary
+                                    )
+                                }
+                            }
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                modifier = Modifier.weight(1f),
+                                value = newDateText,
+                                onValueChange = { newDateText = it },
+                                placeholder = {
+                                    Text(
+                                        text = "YYYY-MM-DD",
+                                        fontSize = 13.sp
+                                    )
+                                },
+                                singleLine = true,
+                                colors = textFieldColors
+                            )
+                            TextButton(onClick = {
+                                parseDateOrNull(newDateText)?.let {
+                                    watchedDates = watchedDates + it
+                                    newDateText = ""
+                                }
+                            }) {
+                                Text(
+                                    text = "Add",
+                                    color = PrimaryPurpleLight,
+                                    fontSize = 13.sp
+                                )
+                            }
+                            TextButton(onClick = {
+                                watchedDates = watchedDates + currentTimeMillis()
+                            }) {
+                                Text(
+                                    text = "Today",
+                                    color = PrimaryPurpleLight,
+                                    fontSize = 13.sp
                                 )
                             }
                         }
                     }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                }
+            }
+
+            if (showLastEpisode) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "Last episode watched",
+                        color = TextSecondary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        OutlinedTextField(
-                            modifier = Modifier.weight(1f),
-                            value = newDateText,
-                            onValueChange = { newDateText = it },
-                            placeholder = {
-                                Text(
-                                    text = "YYYY-MM-DD",
-                                    fontSize = 13.sp
-                                )
-                            },
-                            singleLine = true,
-                            colors = textFieldColors
-                        )
-                        TextButton(onClick = {
-                            parseDateOrNull(newDateText)?.let {
-                                watchedDates = watchedDates + it
-                                newDateText = ""
+                        episodeWatches
+                            .sortedByDescending { it.watchedAt ?: Long.MIN_VALUE }
+                            .forEach { entry ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(DarkSurfaceVariant, RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        modifier = Modifier.weight(1f),
+                                        text = formatEpisodeWatchEntry(entry),
+                                        color = TextPrimary,
+                                        fontSize = 13.sp,
+                                    )
+                                    IconButton(
+                                        modifier = Modifier.size(24.dp),
+                                        onClick = { episodeWatches = episodeWatches - entry },
+                                    ) {
+                                        Icon(
+                                            modifier = Modifier.size(14.dp),
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "Remove episode",
+                                            tint = TextTertiary
+                                        )
+                                    }
+                                }
                             }
-                        }) {
-                            Text(
-                                text = "Add",
-                                color = PrimaryPurpleLight,
-                                fontSize = 13.sp
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                modifier = Modifier.weight(1f),
+                                value = newEpisodeSeasonText,
+                                onValueChange = {
+                                    newEpisodeSeasonText = it.filter { c -> c.isDigit() }.take(3)
+                                },
+                                label = { Text(text = "Season") },
+                                singleLine = true,
+                                colors = textFieldColors
+                            )
+                            OutlinedTextField(
+                                modifier = Modifier.weight(1f),
+                                value = newEpisodeNumberText,
+                                onValueChange = {
+                                    newEpisodeNumberText = it.filter { c -> c.isDigit() }.take(4)
+                                },
+                                label = { Text(text = "Episode") },
+                                singleLine = true,
+                                colors = textFieldColors
                             )
                         }
-                        TextButton(onClick = {
-                            watchedDates = watchedDates + currentTimeMillis()
-                        }) {
-                            Text(
-                                text = "Today",
-                                color = PrimaryPurpleLight,
-                                fontSize = 13.sp
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                modifier = Modifier.weight(1f),
+                                value = newEpisodeDateText,
+                                onValueChange = { newEpisodeDateText = it },
+                                placeholder = {
+                                    Text(
+                                        text = "YYYY-MM-DD",
+                                        fontSize = 13.sp
+                                    )
+                                },
+                                singleLine = true,
+                                colors = textFieldColors
                             )
+                            TextButton(onClick = {
+                                val season = newEpisodeSeasonText.toIntOrNull()
+                                val episode = newEpisodeNumberText.toIntOrNull()
+                                val date = parseDateOrNull(newEpisodeDateText)
+                                if (season != null || episode != null || date != null) {
+                                    episodeWatches = episodeWatches +
+                                        EpisodeWatch(season, episode, date)
+                                    newEpisodeSeasonText = ""
+                                    newEpisodeNumberText = ""
+                                    newEpisodeDateText = ""
+                                }
+                            }) {
+                                Text(
+                                    text = "Add",
+                                    color = PrimaryPurpleLight,
+                                    fontSize = 13.sp
+                                )
+                            }
+                            TextButton(onClick = {
+                                newEpisodeDateText = formatDateIso(currentTimeMillis())
+                            }) {
+                                Text(
+                                    text = "Today",
+                                    color = PrimaryPurpleLight,
+                                    fontSize = 13.sp
+                                )
+                            }
                         }
                     }
                 }
@@ -601,7 +726,8 @@ fun AddMediaDialog(
                     tmdbRating = tmdbRating,
                     plot = plot.trim(),
                     watchedDates = watchedDates.distinct().sorted(),
-                    tmdbId = tmdbId.trim()
+                    tmdbId = tmdbId.trim(),
+                    episodeWatches = episodeWatches,
                 )
             )
         }
@@ -686,4 +812,15 @@ fun AddMediaDialog(
             dismissButton = cancelButton
         )
     }
+}
+
+private fun formatEpisodeWatchEntry(entry: EpisodeWatch): String {
+    val episodeLabel = when {
+        entry.season != null && entry.episode != null -> "S${entry.season}E${entry.episode}"
+        entry.season != null -> "S${entry.season}"
+        entry.episode != null -> "E${entry.episode}"
+        else -> null
+    }
+    val parts = listOfNotNull(episodeLabel, entry.watchedAt?.let { formatDate(it) })
+    return parts.joinToString(" · ")
 }
