@@ -105,36 +105,46 @@ fun LoginScreen(
                         contentDescription = null,
                     )
                     Text(
-                        "Show Off",
+                        text = "Show Off",
                         fontSize = 28.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary,
                     )
                     Text(
-                        if (isRegister) "Create your account" else "Sign in to your account",
+                        text = if (isRegister) "Create your account" else "Sign in to your account",
                         fontSize = 14.sp,
                         color = TextSecondary,
                     )
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
+                        modifier = Modifier.fillMaxWidth(),
                         value = email,
                         onValueChange = { email = it },
-                        label = { Text("Email", color = TextTertiary) },
+                        label = {
+                            Text(
+                                text = "Email",
+                                color = TextTertiary
+                            )
+                        },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         colors = fieldColors(),
                         enabled = !submitting,
                     )
                     OutlinedTextField(
+                        modifier = Modifier.fillMaxWidth(),
                         value = password,
                         onValueChange = { password = it },
-                        label = { Text("Password", color = TextTertiary) },
+                        label = {
+                            Text(
+                                text = "Password",
+                                color = TextTertiary
+                            )
+                        },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         colors = fieldColors(),
                         enabled = !submitting,
@@ -148,12 +158,18 @@ fun LoginScreen(
                         }
                     )
                     error?.let {
-                        Text(it, color = Color(0xFFFF6B6B), fontSize = 13.sp)
+                        Text(
+                            text = it,
+                            color = Color(0xFFFF6B6B),
+                            fontSize = 13.sp
+                        )
                     }
                     Button(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
                         onClick = ::submit,
                         enabled = !submitting,
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = PrimaryPurple,
@@ -162,13 +178,13 @@ fun LoginScreen(
                     ) {
                         if (submitting) {
                             CircularProgressIndicator(
+                                modifier = Modifier.height(20.dp),
                                 color = Color.White,
                                 strokeWidth = 2.dp,
-                                modifier = Modifier.height(20.dp),
                             )
                         } else {
                             Text(
-                                if (isRegister) "Create account" else "Sign in",
+                                text = if (isRegister) "Create account" else "Sign in",
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }
@@ -178,8 +194,7 @@ fun LoginScreen(
                         enabled = !submitting,
                     ) {
                         Text(
-                            if (isRegister) "Have an account? Sign in"
-                            else "New here? Create an account",
+                            text = if (isRegister) "Have an account? Sign in" else "New here? Create an account",
                             color = PrimaryPurpleLight,
                             fontSize = 13.sp,
                         )

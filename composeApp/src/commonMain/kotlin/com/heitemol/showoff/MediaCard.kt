@@ -84,7 +84,7 @@ fun MediaCard(
             onDismissRequest = { menuOpen = false }
         ) {
             DropdownMenuItem(
-                text = { Text("Edit") },
+                text = { Text(text = "Edit") },
                 leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
                 onClick = {
                     menuOpen = false
@@ -92,7 +92,7 @@ fun MediaCard(
                 }
             )
             DropdownMenuItem(
-                text = { Text("Delete") },
+                text = { Text(text = "Delete") },
                 leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
                 onClick = {
                     menuOpen = false
@@ -129,22 +129,22 @@ fun MediaCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
+                        modifier = Modifier.weight(1f),
                         text = item.title,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
                     )
                     IconButton(
+                        modifier = Modifier.size(32.dp),
                         onClick = onDelete,
-                        modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
-                            Icons.Default.Close,
-                            contentDescription = "Remove",
                             modifier = Modifier.size(16.dp),
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Remove",
                             tint = TextTertiary
                         )
                     }
@@ -257,9 +257,9 @@ private fun RatingChip(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
-            Icons.Default.Star,
-            contentDescription = null,
             modifier = Modifier.size(14.dp),
+            imageVector = Icons.Default.Star,
+            contentDescription = null,
             tint = tint
         )
         Spacer(Modifier.width(3.dp))

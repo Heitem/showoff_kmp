@@ -52,10 +52,14 @@ fun ImportDialog(
         textContentColor = TextSecondary,
         title = {
             Column {
-                Text("Import Titles", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Text(
+                    text = "Import Titles",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp
+                )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    "${titles.size} items detected",
+                    text = "${titles.size} items detected",
                     fontSize = 13.sp,
                     color = TextSecondary,
                     fontWeight = FontWeight.Normal
@@ -67,13 +71,18 @@ fun ImportDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text("Type", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(
+                    text = "Type",
+                    color = TextSecondary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MediaType.entries.forEach { t ->
                         FilterChip(
                             selected = selectedType == t,
                             onClick = { selectedType = t },
-                            label = { Text(t.label) },
+                            label = { Text(text = t.label) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = t.color,
                                 selectedLabelColor = Color.White,
@@ -84,7 +93,12 @@ fun ImportDialog(
                     }
                 }
 
-                Text("Default Status", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(
+                    text = "Default Status",
+                    color = TextSecondary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -93,7 +107,12 @@ fun ImportDialog(
                         FilterChip(
                             selected = selectedStatus == s,
                             onClick = { selectedStatus = s },
-                            label = { Text(s.label, fontSize = 12.sp) },
+                            label = {
+                                Text(
+                                    text = s.label,
+                                    fontSize = 12.sp
+                                )
+                            },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = s.color,
                                 selectedLabelColor = Color.White,
@@ -104,7 +123,12 @@ fun ImportDialog(
                     }
                 }
 
-                Text("Preview", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(
+                    text = "Preview",
+                    color = TextSecondary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -114,7 +138,7 @@ fun ImportDialog(
                 ) {
                     titles.take(8).forEach { line ->
                         Text(
-                            "• $line",
+                            text = "• $line",
                             fontSize = 13.sp,
                             color = TextPrimary,
                             maxLines = 1,
@@ -123,7 +147,7 @@ fun ImportDialog(
                     }
                     if (titles.size > 8) {
                         Text(
-                            "+ ${titles.size - 8} more",
+                            text = "+ ${titles.size - 8} more",
                             fontSize = 12.sp,
                             color = TextTertiary,
                             fontWeight = FontWeight.Medium
@@ -137,12 +161,15 @@ fun ImportDialog(
                 onClick = { onImport(selectedType, selectedStatus) },
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryPurple)
             ) {
-                Text("Import ${titles.size}")
+                Text(text = "Import ${titles.size}")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = TextSecondary)
+                Text(
+                    text = "Cancel",
+                    color = TextSecondary
+                )
             }
         }
     )

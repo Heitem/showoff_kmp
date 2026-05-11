@@ -187,7 +187,7 @@ fun AddMediaDialog(
                                     .padding(horizontal = 8.dp, vertical = 3.dp)
                             ) {
                                 Text(
-                                    "Linked to TMDB",
+                                    text = "Linked to TMDB",
                                     fontSize = 11.sp,
                                     color = PrimaryPurpleLight,
                                     fontWeight = FontWeight.Medium
@@ -198,7 +198,11 @@ fun AddMediaDialog(
                                 onClick = { clearTmdbLink() },
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                             ) {
-                                Text("Edit manually", fontSize = 12.sp, color = TextSecondary)
+                                Text(
+                                    text = "Edit manually",
+                                    fontSize = 12.sp,
+                                    color = TextSecondary
+                                )
                             }
                         }
                     }
@@ -207,7 +211,7 @@ fun AddMediaDialog(
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    "Type",
+                    text = "Type",
                     color = TextSecondary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium
@@ -221,7 +225,7 @@ fun AddMediaDialog(
                                 type = mediaType
                                 searchResults = null
                             },
-                            label = { Text(mediaType.label) },
+                            label = { Text(text = mediaType.label) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = mediaType.color,
                                 selectedLabelColor = Color.White,
@@ -243,24 +247,24 @@ fun AddMediaDialog(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedTextField(
+                    modifier = Modifier.weight(1f),
                     value = title,
                     onValueChange = {
                         title = it
                         if (searchResults != null) searchResults = null
                     },
-                    label = { Text("Title") },
+                    label = { Text(text = "Title") },
                     singleLine = true,
                     enabled = !locked,
-                    modifier = Modifier.weight(1f),
                     colors = textFieldColors
                 )
                 if (canSearch && !locked) {
                     IconButton(
-                        onClick = { doSearch() },
-                        enabled = title.isNotBlank() && !isSearching,
                         modifier = Modifier
                             .size(52.dp)
-                            .background(DarkSurfaceVariant, RoundedCornerShape(12.dp))
+                            .background(DarkSurfaceVariant, RoundedCornerShape(12.dp)),
+                        onClick = { doSearch() },
+                        enabled = title.isNotBlank() && !isSearching,
                     ) {
                         if (isSearching) {
                             CircularProgressIndicator(
@@ -282,10 +286,10 @@ fun AddMediaDialog(
             searchResults?.let { results ->
                 if (results.isEmpty()) {
                     Text(
-                        "No results found",
+                        modifier = Modifier.padding(start = 4.dp),
+                        text = "No results found",
                         color = TextTertiary,
                         fontSize = 13.sp,
-                        modifier = Modifier.padding(start = 4.dp)
                     )
                 } else {
                     Column(
@@ -318,7 +322,7 @@ fun AddMediaDialog(
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        result.title,
+                                        text = result.title,
                                         color = TextPrimary,
                                         fontWeight = FontWeight.Medium,
                                         fontSize = 14.sp,
@@ -327,7 +331,7 @@ fun AddMediaDialog(
                                     )
                                     if (result.year != null) {
                                         Text(
-                                            "${result.year}",
+                                            text = "${result.year}",
                                             color = TextTertiary,
                                             fontSize = 12.sp
                                         )
@@ -342,7 +346,7 @@ fun AddMediaDialog(
                                         .padding(horizontal = 7.dp, vertical = 3.dp)
                                 ) {
                                     Text(
-                                        resultType.label,
+                                        text = resultType.label,
                                         color = resultType.color,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Medium
@@ -352,10 +356,10 @@ fun AddMediaDialog(
                         }
                         if (results.size > 6) {
                             Text(
-                                "+ ${results.size - 6} more…",
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                text = "+ ${results.size - 6} more…",
                                 color = TextTertiary,
                                 fontSize = 12.sp,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                             )
                         }
                     }
@@ -364,21 +368,21 @@ fun AddMediaDialog(
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
+                    modifier = Modifier.weight(1f),
                     value = yearText,
                     onValueChange = { yearText = it.filter { c -> c.isDigit() }.take(4) },
-                    label = { Text("Year") },
+                    label = { Text(text = "Year") },
                     singleLine = true,
                     enabled = !locked,
-                    modifier = Modifier.weight(1f),
                     colors = textFieldColors
                 )
                 OutlinedTextField(
+                    modifier = Modifier.weight(1.5f),
                     value = genre,
                     onValueChange = { genre = it },
-                    label = { Text("Genre") },
+                    label = { Text(text = "Genre") },
                     singleLine = true,
                     enabled = !locked,
-                    modifier = Modifier.weight(1.5f),
                     colors = textFieldColors
                 )
             }
@@ -389,13 +393,13 @@ fun AddMediaDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
-                        Icons.Default.Star,
-                        contentDescription = null,
                         modifier = Modifier.size(16.dp),
+                        imageVector = Icons.Default.Star,
+                        contentDescription = null,
                         tint = PrimaryPurpleLight
                     )
                     Text(
-                        "TMDB rating: ${formatRating(tmdbRating)}/10",
+                        text = "TMDB rating: ${formatRating(tmdbRating)}/10",
                         fontSize = 13.sp,
                         color = TextSecondary,
                         fontWeight = FontWeight.Medium
@@ -410,16 +414,16 @@ fun AddMediaDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "Your rating",
+                        text = "Your rating",
                         color = TextSecondary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            Icons.Default.Star,
-                            contentDescription = null,
                             modifier = Modifier.size(16.dp),
+                            imageVector = Icons.Default.Star,
+                            contentDescription = null,
                             tint = Color(0xFFFBBF24)
                         )
                         Spacer(Modifier.width(4.dp))
@@ -447,7 +451,7 @@ fun AddMediaDialog(
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    "Status",
+                    text = "Status",
                     color = TextSecondary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium
@@ -460,7 +464,12 @@ fun AddMediaDialog(
                         FilterChip(
                             selected = status == watchStatus,
                             onClick = { status = watchStatus },
-                            label = { Text(watchStatus.label, fontSize = 12.sp) },
+                            label = {
+                                Text(
+                                    text = watchStatus.label,
+                                    fontSize = 12.sp
+                                )
+                            },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = watchStatus.color,
                                 selectedLabelColor = Color.White,
@@ -474,7 +483,7 @@ fun AddMediaDialog(
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    "Watched on",
+                    text = "Watched on",
                     color = TextSecondary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium
@@ -491,19 +500,19 @@ fun AddMediaDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                formatDate(ts),
+                                modifier = Modifier.weight(1f),
+                                text = formatDate(ts),
                                 color = TextPrimary,
                                 fontSize = 13.sp,
-                                modifier = Modifier.weight(1f)
                             )
                             IconButton(
+                                modifier = Modifier.size(24.dp),
                                 onClick = { watchedDates = watchedDates - ts },
-                                modifier = Modifier.size(24.dp)
                             ) {
                                 Icon(
-                                    Icons.Default.Close,
-                                    contentDescription = "Remove date",
                                     modifier = Modifier.size(14.dp),
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Remove date",
                                     tint = TextTertiary
                                 )
                             }
@@ -514,11 +523,16 @@ fun AddMediaDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         OutlinedTextField(
+                            modifier = Modifier.weight(1f),
                             value = newDateText,
                             onValueChange = { newDateText = it },
-                            placeholder = { Text("YYYY-MM-DD", fontSize = 13.sp) },
+                            placeholder = {
+                                Text(
+                                    text = "YYYY-MM-DD",
+                                    fontSize = 13.sp
+                                )
+                            },
                             singleLine = true,
-                            modifier = Modifier.weight(1f),
                             colors = textFieldColors
                         )
                         TextButton(onClick = {
@@ -527,12 +541,20 @@ fun AddMediaDialog(
                                 newDateText = ""
                             }
                         }) {
-                            Text("Add", color = PrimaryPurpleLight, fontSize = 13.sp)
+                            Text(
+                                text = "Add",
+                                color = PrimaryPurpleLight,
+                                fontSize = 13.sp
+                            )
                         }
                         TextButton(onClick = {
                             watchedDates = watchedDates + currentTimeMillis()
                         }) {
-                            Text("Today", color = PrimaryPurpleLight, fontSize = 13.sp)
+                            Text(
+                                text = "Today",
+                                color = PrimaryPurpleLight,
+                                fontSize = 13.sp
+                            )
                         }
                     }
                 }
@@ -540,24 +562,24 @@ fun AddMediaDialog(
 
             if (plot.isNotBlank() || locked) {
                 OutlinedTextField(
+                    modifier = Modifier.fillMaxWidth(),
                     value = plot,
                     onValueChange = { plot = it },
                     label = { Text("Plot (from TMDB)") },
                     minLines = 2,
                     maxLines = 4,
                     enabled = !locked,
-                    modifier = Modifier.fillMaxWidth(),
                     colors = textFieldColors
                 )
             }
 
             OutlinedTextField(
+                modifier = Modifier.fillMaxWidth(),
                 value = notes,
                 onValueChange = { notes = it },
                 label = { Text("Your notes (optional)") },
                 minLines = 2,
                 maxLines = 3,
-                modifier = Modifier.fillMaxWidth(),
                 colors = textFieldColors
             )
         }
@@ -617,11 +639,11 @@ fun AddMediaDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    titleText,
+                    modifier = Modifier.weight(1f),
+                    text = titleText,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
                     color = TextPrimary,
-                    modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = onDismiss) {
                     Icon(

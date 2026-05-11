@@ -111,14 +111,14 @@ fun MediaCardCompact(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            Icons.Default.Star,
+                            modifier = Modifier.size(12.dp),
+                            imageVector = Icons.Default.Star,
                             contentDescription = null,
                             tint = tint,
-                            modifier = Modifier.size(12.dp)
                         )
                         Spacer(Modifier.width(3.dp))
                         Text(
-                            formatRating(r),
+                            text = formatRating(r),
                             color = Color.White,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold
@@ -184,7 +184,7 @@ fun MediaCardCompact(
                 onDismissRequest = { menuOpen = false }
             ) {
                 DropdownMenuItem(
-                    text = { Text("Edit") },
+                    text = { Text(text = "Edit") },
                     leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
                     onClick = {
                         menuOpen = false
@@ -192,7 +192,7 @@ fun MediaCardCompact(
                     }
                 )
                 DropdownMenuItem(
-                    text = { Text("Delete") },
+                    text = { Text(text = "Delete") },
                     leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
                     onClick = {
                         menuOpen = false

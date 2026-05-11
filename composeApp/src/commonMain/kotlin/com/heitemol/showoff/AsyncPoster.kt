@@ -24,13 +24,16 @@ fun AsyncPoster(
     ) {
         if (cleaned != null) {
             AsyncImage(
+                modifier = Modifier.matchParentSize(),
                 model = cleaned,
                 contentDescription = null,
                 contentScale = contentScale,
-                modifier = Modifier.matchParentSize()
             )
         } else {
-            Text("🎬", color = TextTertiary)
+            Text(
+                text = "🎬",
+                color = TextTertiary
+            )
         }
     }
 }
