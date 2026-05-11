@@ -56,11 +56,13 @@ class MainActivity : ComponentActivity() {
                 )
             } else {
                 val items by mediaRepo.observeAll().collectAsState(initial = emptyList())
+                val user by authRepo.user.collectAsState()
                 LaunchedEffect(token) {
                     runCatching { mediaRepo.refresh() }
                 }
                 ShowOffApp(
-                    items,
+                    items = items,
+                    currentUserEmail = user?.email,
                     onDelete = { lifecycleScope.launch { mediaRepo.delete(it) } },
                     onAdd = { lifecycleScope.launch { mediaRepo.insert(it) } },
                     onEdit = { lifecycleScope.launch { mediaRepo.update(it) } },
@@ -78,6 +80,7 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     },
+                    onLogout = { lifecycleScope.launch { authRepo.logout() } },
                     tmdbService = tmdbService
                 )
             }

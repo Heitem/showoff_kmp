@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Play triangle, centered inside the 72dp safe zone -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,30 L36,78 L78,54 Z" />
+    <!-- Sparkle accent, upper right -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M86,22 L87.6,27.4 L93,29 L87.6,30.6 L86,36 L84.4,30.6 L79,29 L84.4,27.4 Z" />
+</vector>

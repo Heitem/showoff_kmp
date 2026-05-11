@@ -16,8 +16,11 @@ import com.heitemol.showoff.network.SERVER_BASE_URL
 import com.heitemol.showoff.network.TmdbService
 import com.heitemol.showoff.network.TokenStorage
 import com.heitemol.showoff.network.createHttpClient
+import com.heitemol.showoff.resources.Res
+import com.heitemol.showoff.resources.logo_mark
 import com.heitemol.showoff.shared.model.MediaItem
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.painterResource
 
 fun main() = application {
     val tokenStorage = TokenStorage()
@@ -37,6 +40,7 @@ fun main() = application {
     Window(
         onCloseRequest = ::exitApplication,
         title = "Show Off",
+        icon = painterResource(Res.drawable.logo_mark),
         state = rememberWindowState(width = 1280.dp, height = 850.dp)
     ) {
         val scope = rememberCoroutineScope()
@@ -51,11 +55,13 @@ fun main() = application {
             )
         } else {
             val items by mediaRepo.observeAll().collectAsState(initial = emptyList())
+            val user by authRepo.user.collectAsState()
             LaunchedEffect(token) {
                 runCatching { mediaRepo.refresh() }
             }
             ShowOffApp(
-                items,
+                items = items,
+                currentUserEmail = user?.email,
                 onDelete = { scope.launch { mediaRepo.delete(it) } },
                 onAdd = { scope.launch { mediaRepo.insert(it) } },
                 onEdit = { scope.launch { mediaRepo.update(it) } },
@@ -73,6 +79,7 @@ fun main() = application {
                         )
                     }
                 },
+                onLogout = { scope.launch { authRepo.logout() } },
                 tmdbService = tmdbService
             )
         }

@@ -47,11 +47,13 @@ fun main() {
             )
         } else {
             val items by mediaRepo.observeAll().collectAsState(initial = emptyList())
+            val user by authRepo.user.collectAsState()
             LaunchedEffect(token) {
                 runCatching { mediaRepo.refresh() }
             }
             ShowOffApp(
-                items,
+                items = items,
+                currentUserEmail = user?.email,
                 onDelete = { scope.launch { mediaRepo.delete(it) } },
                 onAdd = { scope.launch { mediaRepo.insert(it) } },
                 onEdit = { scope.launch { mediaRepo.update(it) } },
@@ -69,6 +71,7 @@ fun main() {
                         )
                     }
                 },
+                onLogout = { scope.launch { authRepo.logout() } },
                 tmdbService = tmdbService
             )
         }

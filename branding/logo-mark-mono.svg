@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Show Off logo mark (monochrome)" fill="currentColor">
+  <rect width="256" height="256" rx="58" fill="none" stroke="currentColor" stroke-width="8"/>
+  <path d="M96 78 L96 178 L184 128 Z"/>
+  <g transform="translate(202 64)">
+    <path d="M0 -16 L3.6 -3.6 L16 0 L3.6 3.6 L0 16 L-3.6 3.6 L-16 0 L-3.6 -3.6 Z"/>
+  </g>
+</svg>

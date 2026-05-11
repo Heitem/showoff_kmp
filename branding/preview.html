@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Show Off — Brand preview</title>
+<style>
+  :root {
+    --bg: #0D1117;
+    --surface: #161B22;
+    --surface-2: #21262D;
+    --text: #F0F6FC;
+    --text-2: #8B949E;
+    --text-3: #6E7681;
+    --accent: #9F67FF;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 48px 32px;
+  }
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    margin: 0 0 6px;
+    letter-spacing: -0.5px;
+  }
+  .lede {
+    color: var(--text-2);
+    font-size: 14px;
+    margin: 0 0 36px;
+  }
+  h2 {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-3);
+    margin: 36px 0 14px;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .tile {
+    border-radius: 16px;
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    min-height: 220px;
+  }
+  .tile.dark {
+    background: var(--surface);
+    border: 1px solid var(--surface-2);
+    color: var(--text);
+  }
+  .tile.light {
+    background: #FAFAFA;
+    color: #0D1117;
+  }
+  .tile-label {
+    font-size: 11px;
+    color: var(--text-3);
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .tile.light .tile-label {
+    color: #6E7681;
+  }
+  .size-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .size-row figure {
+    margin: 0;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .size-row figcaption {
+    font-size: 11px;
+    color: var(--text-3);
+  }
+  .tile.light .size-row figcaption { color: #6E7681; }
+  .favicon-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: rgba(0,0,0,0.4);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 12px;
+  }
+  .tile.light .favicon-strip {
+    background: rgba(255,255,255,0.7);
+    color: #0D1117;
+  }
+  hr {
+    border: none;
+    height: 1px;
+    background: var(--surface-2);
+    margin: 48px 0;
+  }
+  .swatches {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .swatch {
+    width: 80px;
+  }
+  .swatch .chip {
+    width: 80px;
+    height: 80px;
+    border-radius: 12px;
+  }
+  .swatch .name {
+    font-size: 11px;
+    font-weight: 600;
+    margin-top: 8px;
+    color: var(--text-2);
+  }
+  .swatch .hex {
+    font-size: 10px;
+    color: var(--text-3);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+</style>
+</head>
+<body>
+
+<h1>Show Off — Brand preview</h1>
+<p class="lede">Logo variants on light and dark surfaces. Mark, monochrome, lockup, and favicon.</p>
+
+<h2>Primary mark</h2>
+<div class="row">
+  <div class="tile dark">
+    <span class="tile-label">On dark</span>
+    <img src="logo-mark.svg" alt="" width="128" height="128">
+    <div class="size-row">
+      <figure><img src="logo-mark.svg" alt="" width="80" height="80"><figcaption>80&times;80</figcaption></figure>
+      <figure><img src="logo-mark.svg" alt="" width="48" height="48"><figcaption>48&times;48</figcaption></figure>
+      <figure><img src="logo-mark.svg" alt="" width="32" height="32"><figcaption>32&times;32</figcaption></figure>
+    </div>
+  </div>
+  <div class="tile light">
+    <span class="tile-label">On light</span>
+    <img src="logo-mark.svg" alt="" width="128" height="128">
+    <div class="size-row">
+      <figure><img src="logo-mark.svg" alt="" width="80" height="80"><figcaption>80&times;80</figcaption></figure>
+      <figure><img src="logo-mark.svg" alt="" width="48" height="48"><figcaption>48&times;48</figcaption></figure>
+      <figure><img src="logo-mark.svg" alt="" width="32" height="32"><figcaption>32&times;32</figcaption></figure>
+    </div>
+  </div>
+</div>
+
+<h2>Monochrome (uses currentColor)</h2>
+<div class="row">
+  <div class="tile dark" style="color: #ffffff;">
+    <span class="tile-label">White on dark</span>
+    <img src="logo-mark-mono.svg" alt="" width="128" height="128">
+  </div>
+  <div class="tile light" style="color: #0D1117;">
+    <span class="tile-label">Dark on light</span>
+    <img src="logo-mark-mono.svg" alt="" width="128" height="128">
+  </div>
+</div>
+
+<h2>Horizontal lockup</h2>
+<div class="row">
+  <div class="tile dark" style="color: #F0F6FC; min-height: 160px;">
+    <span class="tile-label">On dark</span>
+    <img src="logo-lockup.svg" alt="Show Off" width="280">
+  </div>
+  <div class="tile light" style="color: #0D1117; min-height: 160px;">
+    <span class="tile-label">On light</span>
+    <img src="logo-lockup.svg" alt="Show Off" width="280">
+  </div>
+</div>
+
+<h2>Favicon (simplified for tiny sizes)</h2>
+<div class="row">
+  <div class="tile dark" style="min-height: 160px;">
+    <span class="tile-label">Browser tab</span>
+    <div class="favicon-strip">
+      <img src="favicon.svg" alt="" width="16" height="16">
+      <span>Show Off</span>
+    </div>
+    <div class="size-row">
+      <figure><img src="favicon.svg" alt="" width="48" height="48"><figcaption>48</figcaption></figure>
+      <figure><img src="favicon.svg" alt="" width="32" height="32"><figcaption>32</figcaption></figure>
+      <figure><img src="favicon.svg" alt="" width="16" height="16"><figcaption>16</figcaption></figure>
+    </div>
+  </div>
+  <div class="tile light" style="min-height: 160px;">
+    <span class="tile-label">On light</span>
+    <div class="favicon-strip">
+      <img src="favicon.svg" alt="" width="16" height="16">
+      <span>Show Off</span>
+    </div>
+    <div class="size-row">
+      <figure><img src="favicon.svg" alt="" width="48" height="48"><figcaption>48</figcaption></figure>
+      <figure><img src="favicon.svg" alt="" width="32" height="32"><figcaption>32</figcaption></figure>
+      <figure><img src="favicon.svg" alt="" width="16" height="16"><figcaption>16</figcaption></figure>
+    </div>
+  </div>
+</div>
+
+<hr>
+
+<h2>Palette (from Theme.kt)</h2>
+<div class="swatches">
+  <div class="swatch"><div class="chip" style="background:#7C3AED"></div><div class="name">Primary</div><div class="hex">#7C3AED</div></div>
+  <div class="swatch"><div class="chip" style="background:#9F67FF"></div><div class="name">Primary Light</div><div class="hex">#9F67FF</div></div>
+  <div class="swatch"><div class="chip" style="background:#EC4899"></div><div class="name">Secondary</div><div class="hex">#EC4899</div></div>
+  <div class="swatch"><div class="chip" style="background:#06B6D4"></div><div class="name">Tertiary</div><div class="hex">#06B6D4</div></div>
+  <div class="swatch"><div class="chip" style="background:#0D1117"></div><div class="name">Background</div><div class="hex">#0D1117</div></div>
+  <div class="swatch"><div class="chip" style="background:#161B22"></div><div class="name">Surface</div><div class="hex">#161B22</div></div>
+</div>
+
+</body>
+</html>

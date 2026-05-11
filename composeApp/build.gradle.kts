@@ -118,6 +118,16 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "ShowOff"
             packageVersion = "1.0.0"
+
+            macOS {
+                iconFile.set(project.file("icons/icon-macos.icns"))
+            }
+            windows {
+                iconFile.set(project.file("icons/icon-windows.ico"))
+            }
+            linux {
+                iconFile.set(project.file("icons/icon-linux.png"))
+            }
         }
     }
 }
@@ -128,4 +138,9 @@ sqldelight {
             packageName.set("com.heitemol.showoff.db")
         }
     }
+}
+
+compose.resources {
+    packageOfResClass = "com.heitemol.showoff.resources"
+    generateResClass = org.jetbrains.compose.resources.ResourcesExtension.ResourceClassGeneration.Always
 }

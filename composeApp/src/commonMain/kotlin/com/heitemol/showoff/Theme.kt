@@ -36,6 +36,10 @@ val StatusPlanToWatch = Color(0xFFF59E0B)
 val StatusOnHold = Color(0xFFF97316)
 val StatusDropped = Color(0xFFEF4444)
 
+// Accents
+val RatingGold = Color(0xFFFBBF24)
+val Divider = Color(0xFF1F242D)
+
 val MediaType.color: Color
     get() = when (this) {
         MediaType.MOVIE -> MovieBlue
