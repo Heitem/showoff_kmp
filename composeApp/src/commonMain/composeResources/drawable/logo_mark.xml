@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="256dp"
+    android:height="256dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <!-- Rounded square: purple → pink gradient -->
+    <path android:pathData="M58,0 L198,0 A58,58 0 0 1 256,58 L256,198 A58,58 0 0 1 198,256 L58,256 A58,58 0 0 1 0,198 L0,58 A58,58 0 0 1 58,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="256"
+                android:endY="256">
+                <item android:offset="0.0" android:color="#7C3AED" />
+                <item android:offset="0.55" android:color="#A23BE0" />
+                <item android:offset="1.0" android:color="#EC4899" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Subtle top-half shine -->
+    <path android:pathData="M58,0 L198,0 A58,58 0 0 1 256,58 L256,128 L0,128 L0,58 A58,58 0 0 1 58,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="128">
+                <item android:offset="0.0" android:color="#2EFFFFFF" />
+                <item android:offset="1.0" android:color="#00FFFFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- White play triangle -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M96,78 L96,178 L184,128 Z" />
+    <!-- White sparkle accent (upper-right) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M202,48 L205.6,60.4 L218,64 L205.6,67.6 L202,80 L198.4,67.6 L186,64 L198.4,60.4 Z" />
+</vector>
