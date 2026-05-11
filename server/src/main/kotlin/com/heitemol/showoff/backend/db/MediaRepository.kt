@@ -1,5 +1,6 @@
 package com.heitemol.showoff.backend.db
 
+import com.heitemol.showoff.shared.dto.EpisodeWatchDto
 import com.heitemol.showoff.shared.dto.MediaItemDto
 import com.heitemol.showoff.shared.dto.MediaUpsertRequest
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -12,6 +13,24 @@ import org.jetbrains.exposed.v1.jdbc.insertAndGetId
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
+
+private fun encodeEpisodeWatchDtos(items: List<EpisodeWatchDto>): String =
+    items.joinToString(";") {
+        "${it.season ?: ""}|${it.episode ?: ""}|${it.watchedAt ?: ""}"
+    }
+
+private fun decodeEpisodeWatchDtos(text: String): List<EpisodeWatchDto> {
+    if (text.isBlank()) return emptyList()
+    return text.split(";").mapNotNull { entry ->
+        val parts = entry.split("|")
+        if (parts.size < 3) return@mapNotNull null
+        val season = parts[0].toIntOrNull()
+        val episode = parts[1].toIntOrNull()
+        val watchedAt = parts[2].toLongOrNull()
+        if (season == null && episode == null && watchedAt == null) null
+        else EpisodeWatchDto(season, episode, watchedAt)
+    }
+}
 
 class MediaRepository {
 
@@ -46,6 +65,7 @@ class MediaRepository {
             it[plot] = req.plot
             it[watchedDates] = req.watchedDates.joinToString(",")
             it[tmdbId] = req.tmdbId
+            it[episodeWatches] = encodeEpisodeWatchDtos(req.episodeWatches)
             it[updatedAt] = now
         }.value
         getForUser(userId, newId)!!
@@ -67,6 +87,7 @@ class MediaRepository {
             it[plot] = req.plot
             it[watchedDates] = req.watchedDates.joinToString(",")
             it[tmdbId] = req.tmdbId
+            it[episodeWatches] = encodeEpisodeWatchDtos(req.episodeWatches)
             it[updatedAt] = now
         }
         if (updated == 0) null else getForUser(userId, id)
@@ -93,5 +114,6 @@ private fun ResultRow.toDto() = MediaItemDto(
         .split(',')
         .mapNotNull { it.trim().toLongOrNull() },
     tmdbId = this[MediaEntries.tmdbId],
+    episodeWatches = decodeEpisodeWatchDtos(this[MediaEntries.episodeWatches]),
     updatedAt = this[MediaEntries.updatedAt],
 )

@@ -3,6 +3,13 @@ package com.heitemol.showoff.shared.dto
 import kotlinx.serialization.Serializable
 
 @Serializable
+data class EpisodeWatchDto(
+    val season: Int? = null,
+    val episode: Int? = null,
+    val watchedAt: Long? = null,
+)
+
+@Serializable
 data class MediaItemDto(
     val id: Long,
     val title: String,
@@ -17,6 +24,7 @@ data class MediaItemDto(
     val plot: String = "",
     val watchedDates: List<Long> = emptyList(),
     val tmdbId: String = "",
+    val episodeWatches: List<EpisodeWatchDto> = emptyList(),
     val updatedAt: Long,
 )
 
@@ -34,4 +42,5 @@ data class MediaUpsertRequest(
     val plot: String = "",
     val watchedDates: List<Long> = emptyList(),
     val tmdbId: String = "",
+    val episodeWatches: List<EpisodeWatchDto> = emptyList(),
 )

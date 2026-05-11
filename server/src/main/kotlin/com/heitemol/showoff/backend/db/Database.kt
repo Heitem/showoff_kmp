@@ -27,6 +27,7 @@ object MediaEntries : LongIdTable("media_entries") {
     val plot = text("plot").default("")
     val watchedDates = text("watched_dates").default("") // comma-joined longs
     val tmdbId = varchar("tmdb_id", 32).default("")
+    val episodeWatches = text("episode_watches").default("") // see encodeEpisodeWatches
     val updatedAt = long("updated_at")
 }
 
@@ -39,7 +40,7 @@ object DatabaseFactory {
             driver = "org.sqlite.JDBC",
         )
         transaction {
-            SchemaUtils.create(Users, MediaEntries)
+            SchemaUtils.createMissingTablesAndColumns(Users, MediaEntries)
         }
     }
 }
