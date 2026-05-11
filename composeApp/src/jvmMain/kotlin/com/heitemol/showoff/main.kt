@@ -4,8 +4,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.heitemol.showoff.data.AuthRepository
@@ -41,7 +41,7 @@ fun main() = application {
         onCloseRequest = ::exitApplication,
         title = "Show Off",
         icon = painterResource(Res.drawable.logo_mark),
-        state = rememberWindowState(width = 1280.dp, height = 850.dp)
+        state = rememberWindowState(placement = WindowPlacement.Maximized)
     ) {
         val scope = rememberCoroutineScope()
 
