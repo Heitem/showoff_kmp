@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -28,6 +29,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -119,6 +122,8 @@ fun LibraryBody(
     onSearchChange: (String) -> Unit = {},
     selectedSort: SortOption = SortOption.LAST_WATCHED,
     onSelectSort: (SortOption) -> Unit = {},
+    sortReversed: Boolean = false,
+    onToggleSortReversed: () -> Unit = {},
     windowSize: WindowSize = WindowSize(1920.dp, 1080.dp),
     editingItemId: Long? = null,
     searchFocusRequester: FocusRequester = FocusRequester(),
@@ -153,7 +158,7 @@ fun LibraryBody(
         SortOption.RATING -> searchedItems.sortedByDescending { it.rating }
         SortOption.YEAR -> searchedItems.sortedByDescending { it.year ?: Int.MIN_VALUE }
         SortOption.LAST_WATCHED -> searchedItems.sortedByDescending { it.lastWatched ?: Long.MIN_VALUE }
-    }
+    }.let { if (sortReversed) it.reversed() else it }
 
     Box(
         modifier = Modifier
@@ -183,6 +188,8 @@ fun LibraryBody(
             SortRow(
                 selected = selectedSort,
                 onSelect = onSelectSort,
+                reversed = sortReversed,
+                onToggleReversed = onToggleSortReversed,
             )
 
             if (sortedItems.isEmpty()) {
@@ -382,6 +389,8 @@ private fun LibrarySearchField(
 private fun SortRow(
     selected: SortOption = SortOption.LAST_WATCHED,
     onSelect: (SortOption) -> Unit = {},
+    reversed: Boolean = false,
+    onToggleReversed: () -> Unit = {},
 ) {
     Row(
         modifier = Modifier
@@ -413,6 +422,23 @@ private fun SortRow(
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                 )
             }
+        }
+        Spacer(Modifier.weight(1f))
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onToggleReversed)
+                .background(
+                    if (reversed) PrimaryPurple.copy(alpha = 0.18f) else Color.Transparent
+                )
+                .padding(horizontal = 8.dp, vertical = 5.dp),
+        ) {
+            Icon(
+                modifier = Modifier.size(16.dp),
+                imageVector = if (reversed) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
+                contentDescription = if (reversed) "Reverse off" else "Reverse on",
+                tint = if (reversed) PrimaryPurpleLight else TextSecondary,
+            )
         }
     }
 }

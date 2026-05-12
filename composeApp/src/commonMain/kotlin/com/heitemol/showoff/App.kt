@@ -56,6 +56,7 @@ fun ShowOffApp(
             // Library state — hoisted so it survives section switches
             var selectedTab by remember { mutableIntStateOf(0) }
             var selectedSort by remember { mutableStateOf(SortOption.RECENT) }
+            var sortReversed by remember { mutableStateOf(false) }
             var searchQuery by remember { mutableStateOf("") }
 
             // Dialog state
@@ -147,6 +148,8 @@ fun ShowOffApp(
                                     onSearchChange = { searchQuery = it },
                                     selectedSort = selectedSort,
                                     onSelectSort = { selectedSort = it },
+                                    sortReversed = sortReversed,
+                                    onToggleSortReversed = { sortReversed = !sortReversed },
                                     searchFocusRequester = searchFocusRequester,
                                     onSearchFocusChange = { searchFocused = it },
                                     editingItemId = editingItem?.id,
@@ -245,6 +248,8 @@ private fun SectionContent(
     onSearchChange: (String) -> Unit,
     selectedSort: SortOption,
     onSelectSort: (SortOption) -> Unit,
+    sortReversed: Boolean,
+    onToggleSortReversed: () -> Unit,
     searchFocusRequester: FocusRequester,
     onSearchFocusChange: (Boolean) -> Unit,
     editingItemId: Long?,
@@ -265,6 +270,8 @@ private fun SectionContent(
             onSearchChange = onSearchChange,
             selectedSort = selectedSort,
             onSelectSort = onSelectSort,
+            sortReversed = sortReversed,
+            onToggleSortReversed = onToggleSortReversed,
             windowSize = windowSize,
             editingItemId = editingItemId,
             searchFocusRequester = searchFocusRequester,
