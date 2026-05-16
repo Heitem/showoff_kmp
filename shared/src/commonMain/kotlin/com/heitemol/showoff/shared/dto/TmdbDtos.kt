@@ -71,6 +71,7 @@ data class TmdbTitleDetail(
     val id: String,
     val type: String,
     val title: String,
+    val originalTitle: String? = null,
     val year: Int? = null,
     val rating: Double? = null,
     val genres: List<String> = emptyList(),

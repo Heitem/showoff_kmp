@@ -154,6 +154,7 @@ fun LibraryBody(
         val q = searchQuery.trim()
         filteredItems.filter {
             it.title.contains(q, ignoreCase = true) ||
+                it.originalTitle.contains(q, ignoreCase = true) ||
                 it.genre.contains(q, ignoreCase = true) ||
                 it.notes.contains(q, ignoreCase = true)
         }

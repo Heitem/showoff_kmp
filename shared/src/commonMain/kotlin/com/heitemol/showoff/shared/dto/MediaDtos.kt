@@ -25,6 +25,7 @@ data class MediaItemDto(
     val watchedDates: List<Long> = emptyList(),
     val tmdbId: String = "",
     val episodeWatches: List<EpisodeWatchDto> = emptyList(),
+    val originalTitle: String = "",
     val updatedAt: Long,
 )
 
@@ -43,4 +44,5 @@ data class MediaUpsertRequest(
     val watchedDates: List<Long> = emptyList(),
     val tmdbId: String = "",
     val episodeWatches: List<EpisodeWatchDto> = emptyList(),
+    val originalTitle: String = "",
 )

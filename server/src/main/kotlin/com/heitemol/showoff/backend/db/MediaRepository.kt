@@ -66,6 +66,7 @@ class MediaRepository {
             it[watchedDates] = req.watchedDates.joinToString(",")
             it[tmdbId] = req.tmdbId
             it[episodeWatches] = encodeEpisodeWatchDtos(req.episodeWatches)
+            it[originalTitle] = req.originalTitle
             it[updatedAt] = now
         }.value
         getForUser(userId, newId)!!
@@ -88,6 +89,7 @@ class MediaRepository {
             it[watchedDates] = req.watchedDates.joinToString(",")
             it[tmdbId] = req.tmdbId
             it[episodeWatches] = encodeEpisodeWatchDtos(req.episodeWatches)
+            it[originalTitle] = req.originalTitle
             it[updatedAt] = now
         }
         if (updated == 0) null else getForUser(userId, id)
@@ -115,5 +117,6 @@ private fun ResultRow.toDto() = MediaItemDto(
         .mapNotNull { it.trim().toLongOrNull() },
     tmdbId = this[MediaEntries.tmdbId],
     episodeWatches = decodeEpisodeWatchDtos(this[MediaEntries.episodeWatches]),
+    originalTitle = this[MediaEntries.originalTitle],
     updatedAt = this[MediaEntries.updatedAt],
 )

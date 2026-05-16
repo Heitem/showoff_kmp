@@ -64,6 +64,7 @@ data class MediaItem(
     val watchedDates: List<Long> = emptyList(),
     val tmdbId: String = "",
     val episodeWatches: List<EpisodeWatch> = emptyList(),
+    val originalTitle: String = "",
 ) {
     val lastWatched: Long? get() = watchedDates.maxOrNull()
     val isFromTmdb: Boolean get() = tmdbId.isNotBlank()

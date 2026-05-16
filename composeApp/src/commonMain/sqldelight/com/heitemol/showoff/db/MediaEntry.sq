@@ -12,19 +12,20 @@ CREATE TABLE MediaEntry (
     plot TEXT NOT NULL DEFAULT '',
     watchedDates TEXT NOT NULL DEFAULT '',
     tmdbId TEXT NOT NULL DEFAULT '',
-    episodeWatches TEXT NOT NULL DEFAULT ''
+    episodeWatches TEXT NOT NULL DEFAULT '',
+    originalTitle TEXT NOT NULL DEFAULT ''
 );
 
 selectAll:
 SELECT * FROM MediaEntry ORDER BY id DESC;
 
 insertItem:
-INSERT INTO MediaEntry (title, type, year, rating, status, genre, notes, posterUrl, tmdbRating, plot, watchedDates, tmdbId, episodeWatches)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO MediaEntry (title, type, year, rating, status, genre, notes, posterUrl, tmdbRating, plot, watchedDates, tmdbId, episodeWatches, originalTitle)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 updateItem:
 UPDATE MediaEntry
-SET title = ?, type = ?, year = ?, rating = ?, status = ?, genre = ?, notes = ?, posterUrl = ?, tmdbRating = ?, plot = ?, watchedDates = ?, tmdbId = ?, episodeWatches = ?
+SET title = ?, type = ?, year = ?, rating = ?, status = ?, genre = ?, notes = ?, posterUrl = ?, tmdbRating = ?, plot = ?, watchedDates = ?, tmdbId = ?, episodeWatches = ?, originalTitle = ?
 WHERE id = ?;
 
 deleteById:

@@ -82,6 +82,7 @@ fun AddMediaDialog(
     val scope = rememberCoroutineScope()
 
     var title by remember { mutableStateOf(initial?.title ?: "") }
+    var originalTitle by remember { mutableStateOf(initial?.originalTitle ?: "") }
     var type by remember { mutableStateOf(initial?.type ?: MediaType.MOVIE) }
     var yearText by remember { mutableStateOf(initial?.year?.toString() ?: "") }
     var rating by remember { mutableFloatStateOf(initial?.rating ?: 7f) }
@@ -139,6 +140,7 @@ fun AddMediaDialog(
     fun selectResult(result: TmdbSearchResult) {
         searchResults = null
         title = result.title
+        originalTitle = ""
         result.year?.let { yearText = it.toString() }
         type = mapApiType(result.type)
         posterUrl = result.posterUrl ?: ""
@@ -151,6 +153,7 @@ fun AddMediaDialog(
             val detail = getDetail(imdbId)
             if (detail != null) {
                 title = detail.title
+                originalTitle = detail.originalTitle?.takeIf { it.isNotBlank() && it != detail.title }.orEmpty()
                 detail.year?.let { yearText = it.toString() }
                 type = mapApiType(detail.type)
                 if (detail.genres.isNotEmpty()) genre = detail.genres.take(3).joinToString(", ")
@@ -168,6 +171,7 @@ fun AddMediaDialog(
         tmdbRating = 0f
         plot = ""
         posterUrl = ""
+        originalTitle = ""
     }
 
     val allowedStatuses = WatchStatus.allowedFor(type)
@@ -322,6 +326,18 @@ fun AddMediaDialog(
                             }
                         }
                     }
+                }
+
+                if (originalTitle.isNotBlank()) {
+                    OutlinedTextField(
+                        modifier = Modifier.fillMaxWidth(),
+                        value = originalTitle,
+                        onValueChange = { originalTitle = it },
+                        label = { Text(text = "Original title") },
+                        singleLine = true,
+                        enabled = !locked,
+                        colors = textFieldColors
+                    )
                 }
 
                 searchResults?.let { results ->
@@ -771,6 +787,7 @@ fun AddMediaDialog(
                     watchedDates = watchedDates.distinct().sorted(),
                     tmdbId = tmdbId.trim(),
                     episodeWatches = episodeWatches,
+                    originalTitle = originalTitle.trim(),
                 )
             )
         }

@@ -74,6 +74,7 @@ private fun MediaItem.toUpsert() = MediaUpsertRequest(
     episodeWatches = episodeWatches.map {
         EpisodeWatchDto(it.season, it.episode, it.watchedAt)
     },
+    originalTitle = originalTitle,
 )
 
 private fun MediaItemDto.toDomain() = MediaItem(
@@ -93,4 +94,5 @@ private fun MediaItemDto.toDomain() = MediaItem(
     episodeWatches = episodeWatches.map {
         EpisodeWatch(it.season, it.episode, it.watchedAt)
     },
+    originalTitle = originalTitle,
 )

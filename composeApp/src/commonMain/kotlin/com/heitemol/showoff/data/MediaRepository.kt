@@ -37,7 +37,8 @@ class MediaRepository(database: ShowOffDatabase) {
             plot = item.plot,
             watchedDates = item.watchedDates.joinToString(","),
             tmdbId = item.tmdbId,
-            episodeWatches = encodeEpisodeWatches(item.episodeWatches)
+            episodeWatches = encodeEpisodeWatches(item.episodeWatches),
+            originalTitle = item.originalTitle
         )
     }
 
@@ -56,6 +57,7 @@ class MediaRepository(database: ShowOffDatabase) {
             watchedDates = item.watchedDates.joinToString(","),
             tmdbId = item.tmdbId,
             episodeWatches = encodeEpisodeWatches(item.episodeWatches),
+            originalTitle = item.originalTitle,
             id = item.id
         )
     }
@@ -80,7 +82,8 @@ class MediaRepository(database: ShowOffDatabase) {
                     plot = item.plot,
                     watchedDates = item.watchedDates.joinToString(","),
                     tmdbId = item.tmdbId,
-                    episodeWatches = encodeEpisodeWatches(item.episodeWatches)
+                    episodeWatches = encodeEpisodeWatches(item.episodeWatches),
+                    originalTitle = item.originalTitle
                 )
             }
         }
@@ -101,5 +104,6 @@ private fun MediaEntryDb.toDomain() = MediaItem(
     plot = plot,
     watchedDates = watchedDates.split(',').mapNotNull { it.trim().toLongOrNull() },
     tmdbId = tmdbId,
-    episodeWatches = decodeEpisodeWatches(episodeWatches)
+    episodeWatches = decodeEpisodeWatches(episodeWatches),
+    originalTitle = originalTitle
 )

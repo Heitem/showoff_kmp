@@ -28,6 +28,7 @@ object MediaEntries : LongIdTable("media_entries") {
     val watchedDates = text("watched_dates").default("") // comma-joined longs
     val tmdbId = varchar("tmdb_id", 32).default("")
     val episodeWatches = text("episode_watches").default("") // see encodeEpisodeWatches
+    val originalTitle = text("original_title").default("")
     val updatedAt = long("updated_at")
 }
 
