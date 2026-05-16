@@ -24,7 +24,6 @@ node_modules/
 # Claude Code per-machine settings
 .claude/
 
-# Env files with secrets — keep only .env.example
+# Env files with secrets
 .env
 .env.*
-!.env.example
