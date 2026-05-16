@@ -1,5 +1,6 @@
 package com.heitemol.showoff
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
@@ -48,11 +50,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.heitemol.showoff.resources.Res
+import com.heitemol.showoff.resources.imdb_logo
 import com.heitemol.showoff.shared.dto.TmdbSearchResult
 import com.heitemol.showoff.shared.dto.TmdbTitleDetail
 import com.heitemol.showoff.shared.model.EpisodeWatch
@@ -60,6 +65,7 @@ import com.heitemol.showoff.shared.model.MediaItem
 import com.heitemol.showoff.shared.model.MediaType
 import com.heitemol.showoff.shared.model.WatchStatus
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.painterResource
 
 @Preview
 @Composable
@@ -98,6 +104,8 @@ fun AddMediaDialog(
 
     var searchResults by remember { mutableStateOf<List<TmdbSearchResult>?>(null) }
     var isSearching by remember { mutableStateOf(false) }
+
+    val uriHandler = LocalUriHandler.current
 
     val textFieldColors = OutlinedTextFieldDefaults.colors(
         focusedBorderColor = PrimaryPurple,
@@ -202,6 +210,31 @@ fun AddMediaDialog(
                                     )
                                 }
                                 Spacer(Modifier.height(6.dp))
+                                if (tmdbId.startsWith("tt")) {
+                                    TextButton(
+                                        onClick = { uriHandler.openUri("https://www.imdb.com/title/$tmdbId/") },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                                    ) {
+                                        Icon(
+                                            modifier = Modifier.size(14.dp),
+                                            imageVector = Icons.Default.OpenInNew,
+                                            contentDescription = null,
+                                            tint = PrimaryPurpleLight
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            text = "Show in",
+                                            fontSize = 12.sp,
+                                            color = PrimaryPurpleLight
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Image(
+                                            modifier = Modifier.height(16.dp),
+                                            painter = painterResource(Res.drawable.imdb_logo),
+                                            contentDescription = "IMDb",
+                                        )
+                                    }
+                                }
                                 TextButton(
                                     onClick = { clearTmdbLink() },
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
