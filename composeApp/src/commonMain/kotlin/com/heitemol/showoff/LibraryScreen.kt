@@ -210,6 +210,7 @@ fun LibraryBody(
                     ) {
                         items(sortedItems, key = { it.id }) { item ->
                             MediaCardCompact(
+                                modifier = Modifier.animateItem(),
                                 item = item,
                                 selected = editingItemId == item.id,
                                 onSelect = { onSelectItem(item) },

@@ -48,6 +48,7 @@ import com.heitemol.showoff.shared.model.WatchStatus
 @Preview
 @Composable
 fun MediaCardCompact(
+    modifier: Modifier = Modifier,
     item: MediaItem = MediaItem(0, "Title", MediaType.MOVIE, 2023, 7.5f, WatchStatus.COMPLETED, "", ""),
     selected: Boolean = false,
     onSelect: () -> Unit = {},
@@ -61,7 +62,7 @@ fun MediaCardCompact(
     var menuOpen by remember { mutableStateOf(false) }
 
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .hoverable(interactionSource)
             .clickable(onClick = onSelect)
