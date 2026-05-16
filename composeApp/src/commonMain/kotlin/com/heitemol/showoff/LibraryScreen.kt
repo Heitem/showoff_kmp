@@ -43,6 +43,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -165,6 +171,29 @@ fun LibraryBody(
             .fillMaxSize()
             .padding(padding),
     ) {
+        val listState = rememberLazyListState()
+        var searchBarVisible by remember { mutableStateOf(true) }
+
+        LaunchedEffect(listState, isWide) {
+            if (isWide) {
+                searchBarVisible = true
+                return@LaunchedEffect
+            }
+            var prevIndex = listState.firstVisibleItemIndex
+            var prevOffset = listState.firstVisibleItemScrollOffset
+            snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
+                .collect { (index, offset) ->
+                    searchBarVisible = when {
+                        index == 0 && offset == 0 -> true
+                        index < prevIndex -> true
+                        index > prevIndex -> false
+                        else -> offset <= prevOffset
+                    }
+                    prevIndex = index
+                    prevOffset = offset
+                }
+        }
+
         Column(
             modifier = Modifier
                 .widthIn(max = MAX_CONTENT_WIDTH)
@@ -178,12 +207,14 @@ fun LibraryBody(
                 onSelectTab = onSelectTab,
             )
 
-            LibrarySearchField(
-                query = searchQuery,
-                onQueryChange = onSearchChange,
-                focusRequester = searchFocusRequester,
-                onFocusChanged = onSearchFocusChange,
-            )
+            AnimatedVisibility(visible = searchBarVisible) {
+                LibrarySearchField(
+                    query = searchQuery,
+                    onQueryChange = onSearchChange,
+                    focusRequester = searchFocusRequester,
+                    onFocusChanged = onSearchFocusChange,
+                )
+            }
 
             SortRow(
                 selected = selectedSort,
@@ -225,7 +256,6 @@ fun LibraryBody(
                     )
                 }
             } else {
-                val listState = rememberLazyListState()
                 Box {
                     LazyColumn(
                         state = listState,
