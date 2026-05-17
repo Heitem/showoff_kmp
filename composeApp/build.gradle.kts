@@ -12,6 +12,37 @@ plugins {
     alias(libs.plugins.sqldelight)
 }
 
+val appVersion = "1.0.0"
+
+abstract class GenerateBuildConfigTask : DefaultTask() {
+    @get:Input
+    abstract val version: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val file = outputDir.get().file("com/heitemol/showoff/BuildConfig.kt").asFile
+        file.parentFile.mkdirs()
+        file.writeText(
+            """
+            |package com.heitemol.showoff
+            |
+            |object BuildConfig {
+            |    const val VERSION: String = "${version.get()}"
+            |}
+            |
+            """.trimMargin()
+        )
+    }
+}
+
+val generateDesktopBuildConfig = tasks.register<GenerateBuildConfigTask>("generateDesktopBuildConfig") {
+    version.set(appVersion)
+    outputDir.set(layout.buildDirectory.dir("generated/buildconfig/jvmMain/kotlin"))
+}
+
 kotlin {
     androidTarget {
         compilerOptions {
@@ -64,12 +95,15 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.compose.uiTooling)
         }
-        jvmMain.dependencies {
-            implementation(compose.desktop.currentOs)
-            implementation(libs.kotlinx.coroutinesSwing)
-            implementation(libs.sqldelight.sqlite.driver)
-            implementation(libs.ktor.client.cio)
-            implementation(libs.compose.uiTooling)
+        jvmMain {
+            kotlin.srcDir(generateDesktopBuildConfig)
+            dependencies {
+                implementation(compose.desktop.currentOs)
+                implementation(libs.kotlinx.coroutinesSwing)
+                implementation(libs.sqldelight.sqlite.driver)
+                implementation(libs.ktor.client.cio)
+                implementation(libs.compose.uiTooling)
+            }
         }
         val wasmJsMain by getting {
             dependencies {
@@ -117,7 +151,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "ShowOff"
-            packageVersion = "1.0.0"
+            packageVersion = appVersion
 
             macOS {
                 iconFile.set(project.file("icons/icon-macos.icns"))

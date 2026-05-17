@@ -7,9 +7,11 @@ import com.heitemol.showoff.backend.db.DatabaseFactory
 import com.heitemol.showoff.backend.db.MediaRepository
 import com.heitemol.showoff.backend.db.UserRepository
 import com.heitemol.showoff.backend.routes.ExtensionBundle
+import com.heitemol.showoff.backend.routes.ReleaseManifest
 import com.heitemol.showoff.backend.routes.extensionRoutes
 import com.heitemol.showoff.backend.routes.imdbRoutes
 import com.heitemol.showoff.backend.routes.mediaRoutes
+import com.heitemol.showoff.backend.routes.versionRoutes
 import java.io.File
 import com.heitemol.showoff.shared.dto.ErrorResponse
 import io.ktor.http.*
@@ -47,6 +49,16 @@ fun Application.module() {
         log.warn(
             "Extension folder not found at $extensionPath — /extension/* routes will 404. " +
             "Set EXTENSION_PATH or run from the project root."
+        )
+    }
+
+    val releaseManifestPath = environment.config.propertyOrNull("release.manifestPath")?.getString()
+        ?: "./release.json"
+    val releaseManifest = ReleaseManifest(File(releaseManifestPath))
+    if (releaseManifest.load() == null) {
+        log.info(
+            "Release manifest not found at $releaseManifestPath — /api/version/latest will 404. " +
+            "Drop a release.json there (or set RELEASE_MANIFEST_PATH) to enable update checks."
         )
     }
 
@@ -111,5 +123,6 @@ fun Application.module() {
         authRoutes(users, jwtCfg)
         mediaRoutes(media)
         extensionRoutes(extensionBundle)
+        versionRoutes(releaseManifest)
     }
 }

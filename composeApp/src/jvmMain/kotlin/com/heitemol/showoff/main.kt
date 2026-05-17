@@ -19,6 +19,7 @@ import com.heitemol.showoff.network.createHttpClient
 import com.heitemol.showoff.resources.Res
 import com.heitemol.showoff.resources.logo_mark
 import com.heitemol.showoff.shared.model.MediaItem
+import com.heitemol.showoff.update.UpdateCheckHost
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
@@ -56,6 +57,12 @@ fun main(args: Array<String>) = application {
         val scope = rememberCoroutineScope()
 
         LaunchedEffect(Unit) { authRepo.bootstrap() }
+
+        UpdateCheckHost(
+            client = httpClient,
+            baseUrl = SERVER_BASE_URL,
+            currentVersion = BuildConfig.VERSION,
+        )
 
         val token by authRepo.token.collectAsState()
         if (token == null) {
