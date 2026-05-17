@@ -1,5 +1,6 @@
 package com.heitemol.showoff
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -17,11 +18,17 @@ import com.heitemol.showoff.network.TmdbService
 import com.heitemol.showoff.network.TokenStorage
 import com.heitemol.showoff.network.createHttpClient
 import com.heitemol.showoff.shared.model.MediaItem
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    // Holds the most recent pending imdb id from a showoff:// intent. Composables
+    // observe this and trigger the prefilled Add dialog when it goes non-null.
+    private val pendingImdbId = MutableStateFlow<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingImdbId.value = DeepLink.parseAddImdbId(intent?.dataString)
 
         val tokenStorage = TokenStorage(applicationContext)
 
@@ -60,6 +67,7 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(token) {
                     runCatching { mediaRepo.refresh() }
                 }
+                val prefill by pendingImdbId.collectAsState()
                 ShowOffApp(
                     items = items,
                     currentUserEmail = user?.email,
@@ -81,9 +89,17 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onLogout = { lifecycleScope.launch { authRepo.logout() } },
-                    tmdbService = tmdbService
+                    tmdbService = tmdbService,
+                    prefillImdbId = prefill,
+                    onPrefillConsumed = { pendingImdbId.value = null },
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // App was already running; the OS handed us a fresh showoff:// link.
+        DeepLink.parseAddImdbId(intent.dataString)?.let { pendingImdbId.value = it }
     }
 }

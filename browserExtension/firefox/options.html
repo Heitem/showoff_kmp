@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ShowOff for IMDb — Settings</title>
+  <link rel="stylesheet" href="popup.css" />
+  <style>
+    body { width: 420px; }
+    .field { margin-bottom: 14px; }
+    .saved { color: var(--green); font-size: 12px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <header class="brand">
+    <img src="icons/icon-48.svg" alt="" width="28" height="28" />
+    <div class="brand-text">
+      <div class="brand-name">ShowOff Settings</div>
+      <div class="brand-sub">for IMDb</div>
+    </div>
+  </header>
+
+  <form id="settings-form">
+    <div class="field">
+      <label>Server URL
+        <input type="text" name="serverUrl" placeholder="http://192.168.11.111:8080" />
+      </label>
+      <div class="hint small">URL of your ShowOff backend. Change this when the server moves to a different host (LAN, tunnel, prod). Signing out and back in after a change is recommended.</div>
+    </div>
+    <button type="submit" class="primary">Save</button>
+    <div id="saved" class="saved" hidden>Saved.</div>
+  </form>
+
+  <script src="options.js"></script>
+</body>
+</html>

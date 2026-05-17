@@ -19,11 +19,21 @@ import com.heitemol.showoff.network.createHttpClient
 import com.heitemol.showoff.resources.Res
 import com.heitemol.showoff.resources.logo_mark
 import com.heitemol.showoff.shared.model.MediaItem
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 
-fun main() = application {
+fun main(args: Array<String>) = application {
     val tokenStorage = TokenStorage()
+
+    // Pick up `showoff://add?imdb=tt...` either as the only arg (when invoked
+    // via a registered Windows protocol handler) or anywhere in the arg list.
+    // When the desktop already has a running instance, the OS still launches a
+    // new process with the URI as its arg; single-instancing is left to the
+    // packaging step (jpackage) — see browserExtension/firefox/README.md.
+    val pendingImdbId = MutableStateFlow(
+        args.firstNotNullOfOrNull { DeepLink.parseAddImdbId(it) }
+    )
 
     var tokenSource: () -> String? = { null }
     val httpClient = createHttpClient { tokenSource() }
@@ -59,6 +69,7 @@ fun main() = application {
             LaunchedEffect(token) {
                 runCatching { mediaRepo.refresh() }
             }
+            val prefill by pendingImdbId.collectAsState()
             ShowOffApp(
                 items = items,
                 currentUserEmail = user?.email,
@@ -80,7 +91,9 @@ fun main() = application {
                     }
                 },
                 onLogout = { scope.launch { authRepo.logout() } },
-                tmdbService = tmdbService
+                tmdbService = tmdbService,
+                prefillImdbId = prefill,
+                onPrefillConsumed = { pendingImdbId.value = null },
             )
         }
     }

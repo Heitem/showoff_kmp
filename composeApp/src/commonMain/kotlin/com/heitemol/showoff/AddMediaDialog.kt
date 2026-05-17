@@ -20,9 +20,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
@@ -78,7 +78,10 @@ fun AddMediaDialog(
     onDismiss: () -> Unit = {},
     onSubmit: (MediaItem) -> Unit = {}
 ) {
-    val isEdit = initial != null
+    // `initial` with id == 0 means "Add with prefilled fields" (e.g. from the
+    // Firefox extension via showoff:// deep link).  Only treat it as Edit when a
+    // real saved row is being modified.
+    val isEdit = initial != null && initial.id != 0L
     val scope = rememberCoroutineScope()
 
     var title by remember { mutableStateOf(initial?.title ?: "") }
@@ -221,7 +224,7 @@ fun AddMediaDialog(
                                     ) {
                                         Icon(
                                             modifier = Modifier.size(14.dp),
-                                            imageVector = Icons.Default.OpenInNew,
+                                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
                                             contentDescription = null,
                                             tint = PrimaryPurpleLight
                                         )

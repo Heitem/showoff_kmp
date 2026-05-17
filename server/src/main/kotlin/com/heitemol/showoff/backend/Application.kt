@@ -6,8 +6,11 @@ import com.heitemol.showoff.backend.client.TmdbClient
 import com.heitemol.showoff.backend.db.DatabaseFactory
 import com.heitemol.showoff.backend.db.MediaRepository
 import com.heitemol.showoff.backend.db.UserRepository
+import com.heitemol.showoff.backend.routes.ExtensionBundle
+import com.heitemol.showoff.backend.routes.extensionRoutes
 import com.heitemol.showoff.backend.routes.imdbRoutes
 import com.heitemol.showoff.backend.routes.mediaRoutes
+import java.io.File
 import com.heitemol.showoff.shared.dto.ErrorResponse
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
@@ -37,6 +40,15 @@ fun Application.module() {
     val tmdbLanguage = environment.config.propertyOrNull("tmdb.language")?.getString() ?: "en-US"
 
     val dbPath = environment.config.property("db.path").getString()
+    val extensionPath = environment.config.propertyOrNull("extension.path")?.getString()
+        ?: "./browserExtension/firefox"
+    val extensionBundle = ExtensionBundle(File(extensionPath))
+    if (!extensionBundle.exists()) {
+        log.warn(
+            "Extension folder not found at $extensionPath — /extension/* routes will 404. " +
+            "Set EXTENSION_PATH or run from the project root."
+        )
+    }
 
     val jwtCfg = JwtConfig(
         secret = environment.config.property("jwt.secret").getString(),
@@ -98,5 +110,6 @@ fun Application.module() {
         imdbRoutes(tmdb)
         authRoutes(users, jwtCfg)
         mediaRoutes(media)
+        extensionRoutes(extensionBundle)
     }
 }

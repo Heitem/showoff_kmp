@@ -22,6 +22,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -34,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -69,6 +72,7 @@ fun ProfileBody(
     padding: PaddingValues = PaddingValues(),
 ) {
     val scrollState = rememberScrollState()
+    val uriHandler = LocalUriHandler.current
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -91,6 +95,21 @@ fun ProfileBody(
                     label = "Import from .txt",
                     description = "Bulk-add titles from a plain text file",
                     onClick = onImport,
+                )
+            }
+
+            SettingsGroup(title = "Browser extension") {
+                SettingsRow(
+                    icon = Icons.Default.Extension,
+                    label = "Install for Firefox",
+                    description = "Mark IMDb titles green and add to your library in one click",
+                    onClick = { uriHandler.openUri("$SERVER_BASE_URL/extension/install") },
+                )
+                SettingsRow(
+                    icon = Icons.Default.Download,
+                    label = "Download .xpi directly",
+                    description = "For side-loading via about:debugging",
+                    onClick = { uriHandler.openUri("$SERVER_BASE_URL/extension/showoff-imdb.xpi") },
                 )
             }
 

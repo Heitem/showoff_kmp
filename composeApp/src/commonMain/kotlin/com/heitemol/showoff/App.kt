@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -45,6 +46,12 @@ fun ShowOffApp(
     onImport: (List<String>, MediaType, WatchStatus) -> Unit = { _, _, _ -> },
     onLogout: () -> Unit = {},
     tmdbService: TmdbService? = null,
+    // When set (e.g. by a showoff://add?imdb=tt... deep link from the Firefox
+    // extension), the app fetches TMDB details for this id and opens the Add
+    // dialog prefilled. `onPrefillConsumed` is invoked once we've taken the id
+    // so the caller can drop it from its state.
+    prefillImdbId: String? = null,
+    onPrefillConsumed: () -> Unit = {},
 ) {
     ShowOffTheme {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -59,9 +66,12 @@ fun ShowOffApp(
             var sortReversed by remember { mutableStateOf(false) }
             var searchQuery by remember { mutableStateOf("") }
 
-            // Dialog state
+            // Dialog state. `prefillItem` is a transient MediaItem (id == 0) used
+            // when opening the Add dialog with fields pre-populated from TMDB —
+            // produced by [prefillImdbId] from a deep link.
             var showAddDialog by remember { mutableStateOf(false) }
             var editingItem by remember { mutableStateOf<MediaItem?>(null) }
+            var prefillItem by remember { mutableStateOf<MediaItem?>(null) }
             var importTitles by remember { mutableStateOf<List<String>?>(null) }
 
             // Search focus
@@ -82,15 +92,50 @@ fun ShowOffApp(
 
             val openAdd: () -> Unit = {
                 editingItem = null
+                prefillItem = null
                 showAddDialog = true
             }
             val openEdit: (MediaItem) -> Unit = { item ->
                 editingItem = item
+                prefillItem = null
                 showAddDialog = false
             }
             val closeDialog: () -> Unit = {
                 editingItem = null
+                prefillItem = null
                 showAddDialog = false
+            }
+
+            // Convert a "showoff://add?imdb=tt..." into a prefilled Add dialog.
+            // We hit TMDB for the title metadata; if that's offline we still
+            // open the dialog with just the imdb id so the user can finish manually.
+            LaunchedEffect(prefillImdbId) {
+                val id = prefillImdbId ?: return@LaunchedEffect
+                val detail = runCatching { tmdbService?.getDetail(id) }.getOrNull()
+                val type = when (detail?.type?.lowercase()) {
+                    "movie" -> MediaType.MOVIE
+                    "tvseries", "tv", "series" -> MediaType.TV_SERIES
+                    else -> MediaType.MOVIE
+                }
+                prefillItem = MediaItem(
+                    id = 0L,
+                    title = detail?.title ?: "",
+                    type = type,
+                    year = detail?.year,
+                    rating = 7f,
+                    status = WatchStatus.allowedFor(type).first(),
+                    genre = detail?.genres?.take(3)?.joinToString(", ").orEmpty(),
+                    posterUrl = detail?.posterUrl.orEmpty(),
+                    tmdbRating = detail?.rating?.toFloat()?.coerceIn(0f, 10f) ?: 0f,
+                    plot = detail?.plot.orEmpty(),
+                    tmdbId = id,
+                    originalTitle = detail?.originalTitle
+                        ?.takeIf { it.isNotBlank() && it != detail.title }
+                        .orEmpty(),
+                )
+                editingItem = null
+                showAddDialog = true
+                onPrefillConsumed()
             }
 
             val showEditAsPanel = useDetailPanel && editingItem != null
@@ -175,9 +220,10 @@ fun ShowOffApp(
                                 .fillMaxHeight()
                                 .background(DarkSurface),
                         ) {
-                            key(editingItem?.id ?: -1L, showAddDialog) {
+                            val sidePanelInitial = editingItem ?: prefillItem
+                            key(editingItem?.id ?: -1L, prefillItem?.tmdbId ?: "", showAddDialog) {
                                 AddMediaDialog(
-                                    initial = editingItem,
+                                    initial = sidePanelInitial,
                                     canSearch = tmdbService != null,
                                     embedded = true,
                                     search = { query, type -> tmdbService?.search(query, type) },
@@ -197,13 +243,14 @@ fun ShowOffApp(
             if (!useDetailPanel || currentSection != AppSection.Library) {
                 if (showAddDialog) {
                     AddMediaDialog(
+                        initial = prefillItem,
                         canSearch = tmdbService != null,
                         search = { query, type -> tmdbService?.search(query, type) },
                         getDetail = { tmdbService?.getDetail(it) },
-                        onDismiss = { showAddDialog = false },
+                        onDismiss = closeDialog,
                         onSubmit = { item ->
                             onAdd(item)
-                            showAddDialog = false
+                            closeDialog()
                         },
                     )
                 }

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ShowOff for IMDb</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="brand">
+    <img src="icons/icon-48.svg" alt="" width="28" height="28" />
+    <div class="brand-text">
+      <div class="brand-name">ShowOff</div>
+      <div class="brand-sub">for IMDb</div>
+    </div>
+  </header>
+
+  <section id="signed-out" hidden>
+    <p class="hint">Sign in to your ShowOff server to mark IMDb titles you've already saved.</p>
+    <form id="login-form">
+      <label>Email
+        <input type="email" name="email" autocomplete="username" required />
+      </label>
+      <label>Password
+        <input type="password" name="password" autocomplete="current-password" required />
+      </label>
+      <button type="submit" class="primary">Sign in</button>
+      <div id="login-error" class="error" hidden></div>
+    </form>
+    <div class="row">
+      <button type="button" id="test-connection" class="ghost">Test connection</button>
+      <button type="button" id="open-options-from-login-btn" class="ghost">Settings</button>
+    </div>
+    <div id="test-result" class="hint small" hidden></div>
+    <p class="hint small">Tip: open <code>http://192.168.11.111:8080/health</code> in a tab — if that doesn't load, the server isn't reachable from this device.</p>
+  </section>
+
+  <section id="signed-in" hidden>
+    <div class="row">
+      <div class="stat">
+        <div class="stat-value" id="library-count">—</div>
+        <div class="stat-label">titles in library</div>
+      </div>
+      <button type="button" id="sync-btn" class="ghost" title="Refresh library">Sync</button>
+    </div>
+    <div id="sync-meta" class="hint small"></div>
+    <div id="page-status" class="page-status" hidden></div>
+    <div class="row">
+      <button type="button" id="open-options" class="ghost">Settings</button>
+      <button type="button" id="logout" class="ghost">Sign out</button>
+    </div>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>
