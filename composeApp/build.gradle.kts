@@ -137,15 +137,34 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "ShowOff"
             packageVersion = appVersion
+            description = "Track the movies, shows, and anime you've watched or want to watch."
+            copyright = "© 2026 Heitem Moliner. All rights reserved."
+            vendor = "Heitem Moliner"
 
             macOS {
                 iconFile.set(project.file("icons/icon-macos.icns"))
+                // Required so macOS treats new DMGs as upgrades of the same app
+                // rather than a separate install.
+                bundleID = "com.heitemol.showoff"
+                dockName = "ShowOff"
+                appCategory = "public.app-category.entertainment"
             }
             windows {
                 iconFile.set(project.file("icons/icon-windows.ico"))
+                // Stable across releases — changing this would make each new MSI
+                // install side-by-side instead of upgrading the previous version.
+                upgradeUuid = "03557d36-a364-47df-870c-c307b09c1ca1"
+                menuGroup = "ShowOff"
+                shortcut = true
+                perUserInstall = true
             }
             linux {
                 iconFile.set(project.file("icons/icon-linux.png"))
+                // Debian requires the package name to be lowercase.
+                packageName = "showoff"
+                menuGroup = "AudioVideo"
+                appCategory = "AudioVideo"
+                debMaintainer = "heitemol@gmail.com"
             }
         }
     }
