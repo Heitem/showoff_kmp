@@ -8,6 +8,7 @@ import com.heitemol.showoff.backend.db.MediaRepository
 import com.heitemol.showoff.backend.db.UserRepository
 import com.heitemol.showoff.backend.routes.ExtensionBundle
 import com.heitemol.showoff.backend.routes.ReleaseManifest
+import com.heitemol.showoff.backend.routes.downloadRoutes
 import com.heitemol.showoff.backend.routes.extensionRoutes
 import com.heitemol.showoff.backend.routes.imdbRoutes
 import com.heitemol.showoff.backend.routes.mediaRoutes
@@ -61,6 +62,18 @@ fun Application.module() {
         log.info(
             "Release manifest not found at $releaseManifestPath — /api/version/latest will 404. " +
             "Drop a release.json there (or set RELEASE_MANIFEST_PATH) to enable update checks."
+        )
+    }
+
+    val downloadsDir = File(
+        environment.config.propertyOrNull("downloads.path")?.getString() ?: "./downloads"
+    )
+    if (downloadsDir.isDirectory) {
+        log.info("Serving app downloads from ${downloadsDir.absolutePath}")
+    } else {
+        log.info(
+            "Downloads folder not found at ${downloadsDir.absolutePath} — /downloads/* will 404 " +
+            "until you create it and add builds (or set DOWNLOADS_PATH)."
         )
     }
 
@@ -126,5 +139,6 @@ fun Application.module() {
         mediaRoutes(media)
         extensionRoutes(extensionBundle)
         versionRoutes(releaseManifest)
+        downloadRoutes(downloadsDir)
     }
 }

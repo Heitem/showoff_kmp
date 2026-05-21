@@ -32,3 +32,7 @@ node_modules/
 keystore.properties
 *.jks
 *.keystore
+
+# Distributable app builds served via /downloads (large binaries)
+/downloads/*
+!/downloads/.gitkeep

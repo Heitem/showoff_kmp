@@ -21,9 +21,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.LaptopMac
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -110,6 +114,33 @@ fun ProfileBody(
                     label = "Download .xpi directly",
                     description = "For side-loading via about:debugging",
                     onClick = { uriHandler.openUri("$SERVER_BASE_URL/extension/showoff-imdb.xpi") },
+                )
+            }
+
+            SettingsGroup(title = "Desktop & mobile apps") {
+                SettingsRow(
+                    icon = Icons.Default.DesktopWindows,
+                    label = "Windows",
+                    description = "Download the .msi installer",
+                    onClick = { uriHandler.openUri("$SERVER_BASE_URL/downloads/ShowOff-windows.msi") },
+                )
+                SettingsRow(
+                    icon = Icons.Default.LaptopMac,
+                    label = "macOS",
+                    description = "Download the .dmg",
+                    onClick = { uriHandler.openUri("$SERVER_BASE_URL/downloads/ShowOff-macos.dmg") },
+                )
+                SettingsRow(
+                    icon = Icons.Default.Computer,
+                    label = "Linux",
+                    description = "Download the .deb package",
+                    onClick = { uriHandler.openUri("$SERVER_BASE_URL/downloads/ShowOff-linux.deb") },
+                )
+                SettingsRow(
+                    icon = Icons.Default.Android,
+                    label = "Android",
+                    description = "Download the .apk — enable install from unknown sources",
+                    onClick = { uriHandler.openUri("$SERVER_BASE_URL/downloads/ShowOff-android.apk") },
                 )
             }
 
