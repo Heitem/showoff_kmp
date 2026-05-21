@@ -27,3 +27,8 @@ node_modules/
 # Env files with secrets
 .env
 .env.*
+
+# Android signing
+keystore.properties
+*.jks
+*.keystore
