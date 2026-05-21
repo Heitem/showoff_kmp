@@ -26,34 +26,108 @@ import java.util.zip.ZipOutputStream
  *   GET /extension/install            — pretty HTML page with the install button
  *                                       and signing caveats for stable Firefox.
  *
- * The .xpi is zipped on first request from [extensionFolder] and cached in
- * memory. Restart the server to pick up extension changes.
+ * Two backends, checked in this order:
+ *   1. A filesystem folder (dev): zipped on demand so live edits show up after a
+ *      server restart. Located via [resolve] without trusting the working dir.
+ *   2. Classpath resources under `/extension/` (deployed jar): the build step
+ *      bundles a prebuilt `showoff-imdb.xpi`, `manifest.json`, and `icon-96.svg`
+ *      so the feature works on a server copied to another machine — no need to
+ *      ship the `browserExtension/firefox` folder alongside the jar.
  */
-class ExtensionBundle(private val extensionFolder: File) {
+class ExtensionBundle private constructor(private val extensionFolder: File?) {
     private val cache = AtomicReference<ByteArray>()
 
-    fun exists(): Boolean = extensionFolder.isDirectory &&
-        File(extensionFolder, "manifest.json").isFile
+    private val hasFolder: Boolean
+        get() = extensionFolder != null && File(extensionFolder, "manifest.json").isFile
 
-    fun manifestJson(): String =
-        File(extensionFolder, "manifest.json").readText()
+    /** Where we resolved to (for logging / diagnostics). */
+    val resolvedPath: String
+        get() = when {
+            hasFolder -> extensionFolder!!.absolutePath
+            classpathResource(RES_XPI) != null -> "(bundled in jar: classpath:$RES_DIR)"
+            else -> extensionFolder?.absolutePath ?: "(unset)"
+        }
 
-    fun iconBytes(): ByteArray? =
-        File(extensionFolder, "icons/icon-96.svg").takeIf { it.isFile }?.readBytes()
+    fun exists(): Boolean = hasFolder || classpathResource(RES_XPI) != null
+
+    fun manifestJson(): String = when {
+        hasFolder -> File(extensionFolder!!, "manifest.json").readText()
+        else -> classpathResource(RES_MANIFEST)?.decodeToString()
+            ?: error("Extension manifest not available")
+    }
+
+    fun iconBytes(): ByteArray? = when {
+        hasFolder -> File(extensionFolder!!, "icons/icon-96.svg").takeIf { it.isFile }?.readBytes()
+        else -> classpathResource(RES_ICON)
+    }
 
     fun xpiBytes(): ByteArray = cache.get() ?: run {
-        val bytes = zipDirectory(extensionFolder)
-        // Last writer wins — multiple racing first-request callers all produce
-        // identical bytes anyway, so we don't bother synchronising.
+        val bytes = when {
+            hasFolder -> zipDirectory(extensionFolder!!)
+            else -> classpathResource(RES_XPI) ?: ByteArray(0)
+        }
+        // Last writer wins — racing first-request callers produce identical bytes.
         cache.set(bytes)
         bytes
     }
 
+    companion object {
+        private const val REL = "browserExtension/firefox"
+        private const val RES_DIR = "/extension"
+        private const val RES_XPI = "$RES_DIR/showoff-imdb.xpi"
+        private const val RES_MANIFEST = "$RES_DIR/manifest.json"
+        private const val RES_ICON = "$RES_DIR/icon-96.svg"
+
+        private fun classpathResource(path: String): ByteArray? =
+            ExtensionBundle::class.java.getResourceAsStream(path)?.use { it.readBytes() }
+
+        /**
+         * Prefer a filesystem folder so dev edits are picked up; if none is found,
+         * the bundle falls back to the classpath resources baked into the jar.
+         * Filesystem search order:
+         *   1. the explicitly configured path, as-is;
+         *   2. `browserExtension/firefox` under any ancestor of the working dir;
+         *   3. ditto under any ancestor of the running jar/classes location.
+         */
+        fun resolve(configuredPath: String): ExtensionBundle {
+            val candidates = buildList {
+                add(File(configuredPath))
+                add(File(configuredPath).absoluteFile)
+                ancestorsOf(File(System.getProperty("user.dir"))).forEach { add(File(it, REL)) }
+                runCatching {
+                    File(
+                        ExtensionBundle::class.java.protectionDomain.codeSource.location.toURI()
+                    )
+                }.getOrNull()?.let { codeLoc ->
+                    ancestorsOf(codeLoc).forEach { add(File(it, REL)) }
+                }
+            }
+            val hit = candidates.firstOrNull { File(it, "manifest.json").isFile }
+            return ExtensionBundle(hit)
+        }
+
+        private fun ancestorsOf(start: File): List<File> {
+            val out = mutableListOf<File>()
+            var cur: File? = start.absoluteFile
+            while (cur != null) {
+                out.add(cur)
+                cur = cur.parentFile
+            }
+            return out
+        }
+    }
+
     private fun zipDirectory(dir: File): ByteArray {
+        // Dev-only files that don't belong in a published extension.
+        val excludedTop = setOf("README.md", "install", "dist")
         val baos = ByteArrayOutputStream()
         ZipOutputStream(baos).use { zip ->
             dir.walkTopDown()
                 .filter { it.isFile }
+                .filter { file ->
+                    val top = file.relativeTo(dir).path.replace('\\', '/').substringBefore('/')
+                    top !in excludedTop
+                }
                 .sortedBy { it.relativeTo(dir).path.replace('\\', '/') }
                 .forEach { file ->
                     val entryName = file.relativeTo(dir).path.replace('\\', '/')
@@ -67,12 +141,16 @@ class ExtensionBundle(private val extensionFolder: File) {
 }
 
 fun Route.extensionRoutes(bundle: ExtensionBundle) {
+    fun notFound() = ErrorResponse(
+        "Extension folder not found on server",
+        "Resolved to '${bundle.resolvedPath}' (cwd=${System.getProperty("user.dir")}), " +
+            "but no manifest.json there. Set the EXTENSION_PATH env var to the " +
+            "browserExtension/firefox folder and restart the server.",
+    )
+
     get("/extension/showoff-imdb.xpi") {
         if (!bundle.exists()) {
-            call.respond(
-                HttpStatusCode.NotFound,
-                ErrorResponse("Extension folder not found on server")
-            )
+            call.respond(HttpStatusCode.NotFound, notFound())
             return@get
         }
         call.response.header(
@@ -87,10 +165,7 @@ fun Route.extensionRoutes(bundle: ExtensionBundle) {
 
     get("/extension/manifest.json") {
         if (!bundle.exists()) {
-            call.respond(
-                HttpStatusCode.NotFound,
-                ErrorResponse("Extension folder not found on server")
-            )
+            call.respond(HttpStatusCode.NotFound, notFound())
             return@get
         }
         call.respondText(bundle.manifestJson(), ContentType.Application.Json)

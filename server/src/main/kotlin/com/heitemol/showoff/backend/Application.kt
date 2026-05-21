@@ -44,11 +44,13 @@ fun Application.module() {
     val dbPath = environment.config.property("db.path").getString()
     val extensionPath = environment.config.propertyOrNull("extension.path")?.getString()
         ?: "./browserExtension/firefox"
-    val extensionBundle = ExtensionBundle(File(extensionPath))
-    if (!extensionBundle.exists()) {
+    val extensionBundle = ExtensionBundle.resolve(extensionPath)
+    if (extensionBundle.exists()) {
+        log.info("Serving Firefox extension from ${extensionBundle.resolvedPath}")
+    } else {
         log.warn(
-            "Extension folder not found at $extensionPath — /extension/* routes will 404. " +
-            "Set EXTENSION_PATH or run from the project root."
+            "Extension folder not found (looked near '$extensionPath', cwd=${System.getProperty("user.dir")}) " +
+            "— /extension/* routes will 404. Set EXTENSION_PATH to the browserExtension/firefox folder."
         )
     }
 
