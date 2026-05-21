@@ -47,6 +47,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.filled.Android
+import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material.icons.filled.DesktopWindows
+import androidx.compose.material.icons.filled.LaptopMac
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
+import com.heitemol.showoff.network.SERVER_BASE_URL
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview
@@ -199,6 +207,37 @@ fun LoginScreen(
                             fontSize = 13.sp,
                         )
                     }
+
+                    if (isWebApp()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "Get the app",
+                            color = TextTertiary,
+                            fontSize = 12.sp,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            PlatformDownloadButton(
+                                icon = Icons.Filled.DesktopWindows,
+                                label = "Windows",
+                                url = "$SERVER_BASE_URL/downloads/ShowOff-windows.msi",
+                            )
+                            PlatformDownloadButton(
+                                icon = Icons.Filled.LaptopMac,
+                                label = "macOS",
+                                url = "$SERVER_BASE_URL/downloads/ShowOff-macos.dmg",
+                            )
+                            PlatformDownloadButton(
+                                icon = Icons.Filled.Computer,
+                                label = "Linux",
+                                url = "$SERVER_BASE_URL/downloads/ShowOff-linux.deb",
+                            )
+                            PlatformDownloadButton(
+                                icon = Icons.Filled.Android,
+                                label = "Android",
+                                url = "$SERVER_BASE_URL/downloads/ShowOff-android.apk",
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -216,3 +255,19 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedContainerColor = DarkSurface,
     unfocusedContainerColor = DarkSurface,
 )
+
+@Composable
+private fun PlatformDownloadButton(
+    icon: ImageVector,
+    label: String,
+    url: String,
+) {
+    val uriHandler = LocalUriHandler.current
+    IconButton(onClick = { uriHandler.openUri(url) }) {
+        Icon(
+            imageVector = icon,
+            contentDescription = "Download for $label",
+            tint = TextSecondary,
+        )
+    }
+}

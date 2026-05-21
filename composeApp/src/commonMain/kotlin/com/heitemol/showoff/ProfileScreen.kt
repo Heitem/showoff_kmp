@@ -117,31 +117,33 @@ fun ProfileBody(
                 )
             }
 
-            SettingsGroup(title = "Desktop & mobile apps") {
-                SettingsRow(
-                    icon = Icons.Default.DesktopWindows,
-                    label = "Windows",
-                    description = "Download the .msi installer",
-                    onClick = { uriHandler.openUri("$SERVER_BASE_URL/downloads/ShowOff-windows.msi") },
-                )
-                SettingsRow(
-                    icon = Icons.Default.LaptopMac,
-                    label = "macOS",
-                    description = "Download the .dmg",
-                    onClick = { uriHandler.openUri("$SERVER_BASE_URL/downloads/ShowOff-macos.dmg") },
-                )
-                SettingsRow(
-                    icon = Icons.Default.Computer,
-                    label = "Linux",
-                    description = "Download the .deb package",
-                    onClick = { uriHandler.openUri("$SERVER_BASE_URL/downloads/ShowOff-linux.deb") },
-                )
-                SettingsRow(
-                    icon = Icons.Default.Android,
-                    label = "Android",
-                    description = "Download the .apk — enable install from unknown sources",
-                    onClick = { uriHandler.openUri("$SERVER_BASE_URL/downloads/ShowOff-android.apk") },
-                )
+            if (isWebApp()) {
+                SettingsGroup(title = "Desktop & mobile apps") {
+                    SettingsRow(
+                        icon = Icons.Default.DesktopWindows,
+                        label = "Windows",
+                        description = "Download the .msi installer",
+                        onClick = { uriHandler.openUri("$SERVER_BASE_URL/downloads/ShowOff-windows.msi") },
+                    )
+                    SettingsRow(
+                        icon = Icons.Default.LaptopMac,
+                        label = "macOS",
+                        description = "Download the .dmg",
+                        onClick = { uriHandler.openUri("$SERVER_BASE_URL/downloads/ShowOff-macos.dmg") },
+                    )
+                    SettingsRow(
+                        icon = Icons.Default.Computer,
+                        label = "Linux",
+                        description = "Download the .deb package",
+                        onClick = { uriHandler.openUri("$SERVER_BASE_URL/downloads/ShowOff-linux.deb") },
+                    )
+                    SettingsRow(
+                        icon = Icons.Default.Android,
+                        label = "Android",
+                        description = "Download the .apk — enable install from unknown sources",
+                        onClick = { uriHandler.openUri("$SERVER_BASE_URL/downloads/ShowOff-android.apk") },
+                    )
+                }
             }
 
             SettingsGroup(title = "Server") {
