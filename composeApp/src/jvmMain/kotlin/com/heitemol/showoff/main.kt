@@ -25,6 +25,8 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 
 fun main(args: Array<String>) = application {
+    ensureWindowsProtocolRegistered()
+
     val tokenStorage = TokenStorage()
 
     // Pick up `showoff://add?imdb=tt...` either as the only arg (when invoked

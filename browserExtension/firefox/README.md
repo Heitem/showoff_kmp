@@ -67,12 +67,17 @@ Install the app, click the button on a phone with Firefox, and Android offers Sh
 
 ### Desktop (Windows)
 
-Pick **one** of the scripts in `install/`, run from PowerShell:
+Already wired for packaged builds. On first launch the app self-registers the
+`showoff://` handler — it writes `HKCU:\Software\Classes\showoff` pointing at its
+own exe (no admin needed), so an end user just installs ShowOff and runs it once.
+See `ensureWindowsProtocolRegistered()` in `composeApp/.../Main.kt`.
+
+The scripts in `install/` remain for cases the app can't cover itself:
 
 | Script | Use when |
 |---|---|
-| `register-protocol.ps1 -ExePath "C:\path\to\ShowOff.exe"` | You packaged the app with `./gradlew :composeApp:packageReleaseDistributable` (or `jpackage`) and want the OS to launch that exe. **Recommended.** |
-| `register-protocol-dev.ps1 -ProjectRoot "D:\Projets\ai\ShowOff_All"` | You don't have a packaged build yet. Drops a `.cmd` launcher that shells out to `gradlew :composeApp:run --args="<uri>"`. Cold-launch is slow (10–30s) so this is dev-only. |
+| `register-protocol-dev.ps1 -ProjectRoot "D:\Projets\ai\ShowOff_All"` | Dev workflow with no packaged exe. Drops a `.cmd` launcher that shells out to `gradlew :composeApp:run --args="<uri>"`. Cold-launch is slow (10–30s). |
+| `register-protocol.ps1 -ExePath "C:\path\to\ShowOff.exe"` | Manual fallback to point the handler at a specific packaged exe by hand. |
 
 Both write under `HKCU:\Software\Classes\showoff`, no admin needed. Remove with `unregister-protocol.ps1`.
 
