@@ -60,10 +60,7 @@
       const btn = document.createElement("button");
       btn.className = "action in-library";
       btn.textContent = "Open in ShowOff";
-      btn.addEventListener("click", async () => {
-        await browser.runtime.sendMessage({ type: "OPEN_IN_APP", imdbId });
-        window.close();
-      });
+      btn.addEventListener("click", () => triggerAdd(imdbId));
       pageStatus.appendChild(btn);
     } else {
       pageStatus.dataset.state = "add";
@@ -77,12 +74,29 @@
       const btn = document.createElement("button");
       btn.className = "action add";
       btn.textContent = "Add to ShowOff";
-      btn.addEventListener("click", async () => {
-        await browser.runtime.sendMessage({ type: "OPEN_IN_APP", imdbId });
-        window.close();
-      });
+      btn.addEventListener("click", () => triggerAdd(imdbId));
       pageStatus.appendChild(btn);
     }
+  }
+
+  /** Hand the add off to the content script so its app-vs-web fallback runs in a
+   *  real page context. If the active tab has no content script (shouldn't
+   *  happen on an IMDb page), fall back to the background's direct open. */
+  async function triggerAdd(imdbId) {
+    const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+    let delivered = false;
+    if (tab) {
+      try {
+        await browser.tabs.sendMessage(tab.id, { type: "DO_ADD", imdbId });
+        delivered = true;
+      } catch (_) {
+        delivered = false;
+      }
+    }
+    if (!delivered) {
+      await browser.runtime.sendMessage({ type: "OPEN_IN_APP", imdbId });
+    }
+    window.close();
   }
 
   /** Ask Firefox for host permission to the configured server. Must run inside

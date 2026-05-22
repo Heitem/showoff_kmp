@@ -13,6 +13,9 @@ const DEFAULT_SERVER_URL = "http://192.168.11.111:8080";
 const SYNC_ALARM = "showoff-library-sync";
 const SYNC_INTERVAL_MINUTES = 5;
 const APP_SCHEME_BASE = "showoff://add";
+// "auto": open the app, fall back to the web app if nothing handles showoff://;
+// "app": only the deep link; "web": straight to the web app.
+const DEFAULT_ADD_TARGET = "auto";
 
 const ICON_DEFAULT = {
   48: "icons/icon-48.svg",
@@ -29,18 +32,32 @@ const TITLE_PATH = /\/title\/(tt\d+)/;
 async function getSettings() {
   const stored = await browser.storage.local.get([
     "serverUrl",
+    "webAppUrl",
+    "addTarget",
     "token",
     "library",
     "lastSyncAt",
     "lastSyncError",
   ]);
+  const serverUrl = stored.serverUrl || DEFAULT_SERVER_URL;
   return {
-    serverUrl: stored.serverUrl || DEFAULT_SERVER_URL,
+    serverUrl,
+    // Where the Compose web app is hosted. Defaults to the server origin, which
+    // is correct when the web build is served from the same host; override in
+    // options if it lives elsewhere (e.g. a dev server on another port).
+    webAppUrl: stored.webAppUrl || serverUrl,
+    addTarget: stored.addTarget || DEFAULT_ADD_TARGET,
     token: stored.token || null,
     library: stored.library || {}, // { [imdbId]: { id, title, status } }
     lastSyncAt: stored.lastSyncAt || 0,
     lastSyncError: stored.lastSyncError || null,
   };
+}
+
+/** Build the web-app fallback URL, e.g. https://host/?add=tt1375666 */
+function buildWebAddUrl(webAppUrl, imdbId) {
+  const base = (webAppUrl || "").replace(/\/+$/, "");
+  return `${base}/?add=${encodeURIComponent(imdbId)}`;
 }
 
 async function setSettings(patch) {
@@ -190,10 +207,23 @@ function buildDeepLink(imdbId, opts = {}) {
   return `${APP_SCHEME_BASE}?${params.toString()}`;
 }
 
-/** Open the showoff:// deep link in the active tab. The OS hands it to the registered
- *  protocol handler (the Android app via intent-filter, the desktop app via .reg). */
+/** Everything a caller needs to perform the add: both URLs plus the strategy.
+ *  The content script uses this to try the app and fall back to the web app. */
+async function addPlan(imdbId, meta) {
+  const { webAppUrl, addTarget } = await getSettings();
+  return {
+    deepLink: buildDeepLink(imdbId, meta),
+    webUrl: buildWebAddUrl(webAppUrl, imdbId),
+    addTarget,
+  };
+}
+
+/** Direct open used when there is no content script to do fallback detection
+ *  (e.g. the popup acting on a non-IMDb tab). Honors the configured target but
+ *  cannot detect a missing protocol handler, so "auto" behaves like "app". */
 async function openInApp(imdbId, meta) {
-  const url = buildDeepLink(imdbId, meta);
+  const plan = await addPlan(imdbId, meta);
+  const url = plan.addTarget === "web" ? plan.webUrl : plan.deepLink;
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   if (tab) {
     await browser.tabs.update(tab.id, { url });
@@ -277,6 +307,8 @@ browser.runtime.onMessage.addListener(async (msg) => {
       return {
         signedIn: !!settings.token,
         serverUrl: settings.serverUrl,
+        webAppUrl: settings.webAppUrl,
+        addTarget: settings.addTarget,
         lastSyncAt: settings.lastSyncAt,
         lastSyncError: settings.lastSyncError,
         libraryCount: Object.keys(settings.library).length,
@@ -291,11 +323,21 @@ browser.runtime.onMessage.addListener(async (msg) => {
       return { ok: true };
     case "SYNC":
       return syncLibrary();
+    case "GET_ADD_PLAN":
+      return addPlan(msg.imdbId, msg.meta || {});
     case "OPEN_IN_APP":
       return { url: await openInApp(msg.imdbId, msg.meta || {}) };
     case "SET_SERVER_URL":
       await setSettings({ serverUrl: msg.serverUrl });
       return { ok: true };
+    case "SET_SETTINGS": {
+      const patch = {};
+      if (typeof msg.serverUrl === "string") patch.serverUrl = msg.serverUrl;
+      if (typeof msg.webAppUrl === "string") patch.webAppUrl = msg.webAppUrl;
+      if (typeof msg.addTarget === "string") patch.addTarget = msg.addTarget;
+      await setSettings(patch);
+      return { ok: true };
+    }
     case "PING":
       return pingServer();
     default:

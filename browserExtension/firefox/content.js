@@ -55,16 +55,11 @@
     if (state.entry) {
       label.textContent = `In library · ${state.entry.status || ""}`.replace(/·\s*$/, "").trim();
       pill.title = `${state.entry.title} — already saved in ShowOff`;
-      pill.addEventListener("click", () => {
-        // Open the app at this entry too — same deep link, app decides whether to edit.
-        browser.runtime.sendMessage({ type: "OPEN_IN_APP", imdbId, meta });
-      });
+      pill.addEventListener("click", () => addTitle(imdbId, meta));
     } else if (state.signedIn) {
       label.textContent = "Add to ShowOff";
       pill.title = "Open ShowOff and prefill this title";
-      pill.addEventListener("click", () => {
-        browser.runtime.sendMessage({ type: "OPEN_IN_APP", imdbId, meta });
-      });
+      pill.addEventListener("click", () => addTitle(imdbId, meta));
     } else {
       label.textContent = "Sign in to ShowOff";
       pill.title = "Click the extension icon to sign in";
@@ -77,6 +72,60 @@
     root.appendChild(pill);
     return root;
   }
+
+  // Open the desktop/Android app via showoff://, and if nothing handles it
+  // (apps not installed / protocol not registered), fall back to the web app.
+  //
+  // We can't ask the OS "is this scheme registered?", so we use the standard
+  // heuristic: if launching the app succeeds, the OS foregrounds it and our tab
+  // is hidden/blurred. If the tab is still visible after a short grace period,
+  // assume nothing handled the link and navigate to the web app instead.
+  async function addTitle(imdbId, meta) {
+    const plan = await browser.runtime.sendMessage({
+      type: "GET_ADD_PLAN",
+      imdbId,
+      meta,
+    });
+    if (!plan || plan.error) return;
+
+    if (plan.addTarget === "web") {
+      window.location.href = plan.webUrl;
+      return;
+    }
+    if (plan.addTarget === "app") {
+      window.location.href = plan.deepLink;
+      return;
+    }
+
+    // "auto": try the app, fall back to the web app.
+    let appTookOver = false;
+    const markTookOver = () => { appTookOver = true; };
+    const onVisibility = () => { if (document.hidden) markTookOver(); };
+    window.addEventListener("blur", markTookOver, { once: true });
+    document.addEventListener("visibilitychange", onVisibility);
+
+    // Trigger the protocol handler. If unregistered, Firefox shows a small
+    // "no app" notice but keeps us on the page (and visible), so we recover.
+    window.location.href = plan.deepLink;
+
+    window.setTimeout(() => {
+      window.removeEventListener("blur", markTookOver);
+      document.removeEventListener("visibilitychange", onVisibility);
+      if (!appTookOver && document.visibilityState === "visible") {
+        window.location.href = plan.webUrl;
+      }
+    }, 1500);
+  }
+
+  // The popup delegates its "Add" click here so the fallback detection runs in
+  // a real page context (the popup can't observe app-launch focus changes).
+  browser.runtime.onMessage.addListener((msg) => {
+    if (msg?.type === "DO_ADD" && msg.imdbId) {
+      addTitle(msg.imdbId, msg.meta || {});
+      return Promise.resolve({ ok: true });
+    }
+    return undefined;
+  });
 
   async function render() {
     const imdbId = extractImdbId();

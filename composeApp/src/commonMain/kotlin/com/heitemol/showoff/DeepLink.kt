@@ -22,6 +22,20 @@ object DeepLink {
             it[0] to if (it.size > 1) it[1] else ""
         }
         if (!host.startsWith(HOST_ADD, ignoreCase = true)) return null
+        return imdbFromQuery(queryRaw, "imdb")
+    }
+
+    /**
+     * Web fallback: when the apps aren't installed the extension opens the web
+     * app at `https://host/?add=tt1375666` instead of the `showoff://` scheme.
+     * Pass `window.location.search` here.
+     */
+    fun parseAddQuery(query: String?): String? {
+        if (query.isNullOrBlank()) return null
+        return imdbFromQuery(query.removePrefix("?"), "add")
+    }
+
+    private fun imdbFromQuery(queryRaw: String, key: String): String? {
         val params = queryRaw.split('&').mapNotNull { pair ->
             if (pair.isBlank()) return@mapNotNull null
             val (k, v) = pair.split('=', limit = 2).let {
@@ -29,7 +43,7 @@ object DeepLink {
             }
             k.lowercase() to decodeFormComponent(v)
         }.toMap()
-        val imdb = params["imdb"] ?: return null
+        val imdb = params[key] ?: return null
         return imdb.takeIf { it.startsWith("tt") && it.length >= 3 }
     }
 

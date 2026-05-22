@@ -3,7 +3,10 @@ package com.heitemol.showoff
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
 import com.heitemol.showoff.data.AuthRepository
@@ -16,9 +19,10 @@ import com.heitemol.showoff.network.TokenStorage
 import com.heitemol.showoff.network.createHttpClient
 import com.heitemol.showoff.shared.model.MediaItem
 import kotlinx.browser.document
+import kotlinx.browser.window
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, kotlin.js.ExperimentalWasmJsInterop::class)
 fun main() {
     val tokenStorage = TokenStorage()
 
@@ -36,6 +40,11 @@ fun main() {
 
     ComposeViewport(document.body!!) {
         val scope = rememberCoroutineScope()
+
+        // Web fallback target from the Firefox extension: /?add=tt1375666.
+        // Held above the auth gate so it survives a login that happens after the
+        // link is opened, then cleared from the address bar once consumed.
+        var pendingAdd by remember { mutableStateOf(DeepLink.parseAddQuery(window.location.search)) }
 
         LaunchedEffect(Unit) { authRepo.bootstrap() }
 
@@ -72,7 +81,13 @@ fun main() {
                     }
                 },
                 onLogout = { scope.launch { authRepo.logout() } },
-                tmdbService = tmdbService
+                tmdbService = tmdbService,
+                prefillImdbId = pendingAdd,
+                onPrefillConsumed = {
+                    pendingAdd = null
+                    // Drop ?add=... so a refresh doesn't re-open the dialog.
+                    runCatching { window.history.replaceState(null, "", window.location.pathname) }
+                },
             )
         }
     }

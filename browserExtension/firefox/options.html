@@ -26,6 +26,25 @@
       </label>
       <div class="hint small">URL of your ShowOff backend. Change this when the server moves to a different host (LAN, tunnel, prod). Signing out and back in after a change is recommended.</div>
     </div>
+
+    <div class="field">
+      <label>When adding a title
+        <select name="addTarget">
+          <option value="auto">Open the app, fall back to the web app</option>
+          <option value="app">Always open the desktop / Android app</option>
+          <option value="web">Always open the web app</option>
+        </select>
+      </label>
+      <div class="hint small">"Fall back" tries the installed app first; if nothing handles it within ~1.5s, the title opens in the web app instead.</div>
+    </div>
+
+    <div class="field">
+      <label>Web app URL
+        <input type="text" name="webAppUrl" placeholder="http://192.168.11.111:8080" />
+      </label>
+      <div class="hint small">Where the ShowOff web app is hosted — used for the fallback above. Defaults to the server URL; change it if the web build is served elsewhere.</div>
+    </div>
+
     <button type="submit" class="primary">Save</button>
     <div id="saved" class="saved" hidden>Saved.</div>
   </form>
