@@ -300,7 +300,7 @@ private fun LibrarySearchField(
         onValueChange = onQueryChange,
         placeholder = {
             Text(
-                text = "Search titles, genres, notes  (press / to focus)",
+                text = "Search titles, genres, notes",
                 color = TextTertiary,
                 fontSize = 14.sp,
             )
