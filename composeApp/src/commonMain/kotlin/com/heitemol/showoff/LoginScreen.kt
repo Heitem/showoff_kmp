@@ -186,7 +186,7 @@ fun LoginScreen(
                     ) {
                         if (submitting) {
                             CircularProgressIndicator(
-                                modifier = Modifier.height(20.dp),
+                                modifier = Modifier.size(16.dp),
                                 color = Color.White,
                                 strokeWidth = 2.dp,
                             )
