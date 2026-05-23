@@ -17,10 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,21 +35,10 @@ import kotlin.math.roundToInt
 
 private val MAX_CONTENT_WIDTH = 980.dp
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Preview
 @Composable
 fun StatsTopBar() {
-    TopAppBar(
-        title = {
-            Text(
-                text = "Stats",
-                fontWeight = FontWeight.Bold,
-                fontSize = 22.sp,
-                color = TextPrimary,
-            )
-        },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkBackground),
-    )
+    MacToolbar(title = "Stats")
 }
 
 @Preview

@@ -18,10 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,21 +32,10 @@ import com.heitemol.showoff.shared.model.WatchStatus
 
 private val MAX_CONTENT_WIDTH = 1200.dp
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Preview
 @Composable
 fun UpNextTopBar() {
-    TopAppBar(
-        title = {
-            Text(
-                text = "Up Next",
-                fontWeight = FontWeight.Bold,
-                fontSize = 22.sp,
-                color = TextPrimary,
-            )
-        },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkBackground),
-    )
+    MacToolbar(title = "Up Next")
 }
 
 @Preview

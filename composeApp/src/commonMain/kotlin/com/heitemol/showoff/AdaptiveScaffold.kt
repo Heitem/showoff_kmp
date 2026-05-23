@@ -2,6 +2,9 @@ package com.heitemol.showoff
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,13 +22,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,6 +44,8 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,23 +65,30 @@ enum class AppSection(
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
 ) {
-    Library("Library", Icons.Filled.VideoLibrary, Icons.Outlined.VideoLibrary),
+    Shows("Shows", Icons.Filled.Movie, Icons.Outlined.Movie),
+    Games("Games", Icons.Filled.SportsEsports, Icons.Outlined.SportsEsports),
     UpNext("Up Next", Icons.Filled.PlayCircle, Icons.Outlined.PlayCircle),
     Stats("Stats", Icons.Filled.BarChart, Icons.Outlined.BarChart),
     Profile("Profile", Icons.Filled.Person, Icons.Outlined.Person),
 }
 
+private val NAV_GROUPS = listOf(
+    "Library" to listOf(AppSection.Shows, AppSection.Games, AppSection.UpNext),
+    "App" to listOf(AppSection.Stats, AppSection.Profile),
+)
+
 private val RAIL_WIDTH = 84.dp
-private val DRAWER_WIDTH = 240.dp
+private val DRAWER_WIDTH = 232.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview
 @Composable
 fun AdaptiveScaffold(
-    section: AppSection = AppSection.Library,
+    section: AppSection = AppSection.Shows,
     onSelectSection: (AppSection) -> Unit = {},
     windowSize: WindowSize = WindowSize(1920.dp, 1080.dp),
     showAddAction: Boolean = true,
+    addLabel: String = "New",
     onAddClick: () -> Unit = {},
     topBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit = {},
@@ -85,7 +99,7 @@ fun AdaptiveScaffold(
             topBar = topBar,
             bottomBar = {
                 NavigationBar(
-                    containerColor = DarkSurface,
+                    containerColor = SidebarBg,
                     contentColor = TextPrimary,
                 ) {
                     AppSection.entries.forEach { s ->
@@ -111,7 +125,7 @@ fun AdaptiveScaffold(
                                 selectedTextColor = PrimaryPurpleLight,
                                 unselectedIconColor = TextSecondary,
                                 unselectedTextColor = TextSecondary,
-                                indicatorColor = PrimaryPurple.copy(alpha = 0.18f),
+                                indicatorColor = SelectionFill,
                             ),
                         )
                     }
@@ -125,7 +139,7 @@ fun AdaptiveScaffold(
                         contentColor = Color.White,
                         shape = RoundedCornerShape(16.dp),
                     ) {
-                        Icon(Icons.Default.Add, "Add media")
+                        Icon(Icons.Default.Add, "Add")
                     }
                 }
             },
@@ -143,6 +157,7 @@ fun AdaptiveScaffold(
                 onSelectSection = onSelectSection,
                 expanded = expanded,
                 showAddAction = showAddAction,
+                addLabel = addLabel,
                 onAddClick = onAddClick,
             )
             Scaffold(
@@ -155,58 +170,73 @@ fun AdaptiveScaffold(
     }
 }
 
-@Preview
 @Composable
 private fun SideRail(
-    section: AppSection = AppSection.Library,
-    onSelectSection: (AppSection) -> Unit = {},
-    expanded: Boolean = true,
-    showAddAction: Boolean = true,
-    onAddClick: () -> Unit = {},
+    section: AppSection,
+    onSelectSection: (AppSection) -> Unit,
+    expanded: Boolean,
+    showAddAction: Boolean,
+    addLabel: String,
+    onAddClick: () -> Unit,
 ) {
     Column(
         modifier = Modifier
             .width(if (expanded) DRAWER_WIDTH else RAIL_WIDTH)
             .fillMaxHeight()
-            .background(DarkSurface)
+            .background(SidebarBg)
             .padding(
-                top = 20.dp,
-                bottom = 18.dp,
-                start = if (expanded) 16.dp else 12.dp,
-                end = if (expanded) 16.dp else 12.dp,
+                top = titleBarInset + 14.dp,
+                bottom = 16.dp,
+                start = if (expanded) 14.dp else 12.dp,
+                end = if (expanded) 14.dp else 12.dp,
             ),
     ) {
         BrandMark(expanded)
-        Spacer(Modifier.height(if (expanded) 22.dp else 18.dp))
+        Spacer(Modifier.height(if (expanded) 18.dp else 16.dp))
 
         if (showAddAction) {
-            AddAction(expanded, onAddClick)
-            Spacer(Modifier.height(22.dp))
+            AddAction(expanded, addLabel, onAddClick)
+            Spacer(Modifier.height(18.dp))
         }
 
-        AppSection.entries.forEach { s ->
-            NavRow(
-                section = s,
-                selected = s == section,
-                expanded = expanded,
-                onClick = { onSelectSection(s) },
-            )
-            Spacer(Modifier.height(4.dp))
+        NAV_GROUPS.forEachIndexed { groupIndex, (header, sections) ->
+            if (expanded) {
+                Text(
+                    modifier = Modifier.padding(start = 10.dp, bottom = 6.dp),
+                    text = header.uppercase(),
+                    color = TextTertiary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            } else if (groupIndex > 0) {
+                Spacer(Modifier.height(10.dp))
+            }
+            sections.forEach { s ->
+                NavRow(
+                    section = s,
+                    selected = s == section,
+                    expanded = expanded,
+                    onClick = { onSelectSection(s) },
+                )
+                Spacer(Modifier.height(2.dp))
+            }
+            if (expanded && groupIndex < NAV_GROUPS.lastIndex) {
+                Spacer(Modifier.height(16.dp))
+            }
         }
     }
 }
 
-@Preview
 @Composable
-private fun BrandMark(expanded: Boolean = true) {
+private fun BrandMark(expanded: Boolean) {
     if (expanded) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(start = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Image(
-                modifier = Modifier.size(34.dp),
+                modifier = Modifier.size(28.dp),
                 painter = painterResource(Res.drawable.logo_mark),
                 contentDescription = "Show Off",
             )
@@ -214,18 +244,18 @@ private fun BrandMark(expanded: Boolean = true) {
                 text = "Show Off",
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
+                fontSize = 16.sp,
             )
         }
     } else {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(40.dp),
+                .height(36.dp),
             contentAlignment = Alignment.Center,
         ) {
             Image(
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(32.dp),
                 painter = painterResource(Res.drawable.logo_mark),
                 contentDescription = "Show Off",
             )
@@ -233,20 +263,20 @@ private fun BrandMark(expanded: Boolean = true) {
     }
 }
 
-@Preview
 @Composable
 private fun AddAction(
-    expanded: Boolean = true,
-    onAddClick: () -> Unit = {}
+    expanded: Boolean,
+    addLabel: String,
+    onAddClick: () -> Unit,
 ) {
     if (expanded) {
         Button(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(44.dp),
+                .height(40.dp),
             onClick = onAddClick,
             colors = ButtonDefaults.buttonColors(containerColor = PrimaryPurple),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(10.dp),
         ) {
             Icon(
                 modifier = Modifier.size(18.dp),
@@ -255,7 +285,7 @@ private fun AddAction(
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "Add title",
+                text = addLabel,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp
             )
@@ -266,51 +296,58 @@ private fun AddAction(
             contentAlignment = Alignment.Center,
         ) {
             FilledIconButton(
-                modifier = Modifier.size(46.dp),
+                modifier = Modifier.size(44.dp),
                 onClick = onAddClick,
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = PrimaryPurple,
                     contentColor = Color.White,
                 ),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(11.dp),
             ) {
-                Icon(Icons.Default.Add, "Add title")
+                Icon(Icons.Default.Add, addLabel)
             }
         }
     }
 }
 
-@Preview
 @Composable
 private fun NavRow(
-    section: AppSection = AppSection.Library,
-    selected: Boolean = true,
-    expanded: Boolean = true,
-    onClick: () -> Unit = {},
+    section: AppSection,
+    selected: Boolean,
+    expanded: Boolean,
+    onClick: () -> Unit,
 ) {
-    val bg = if (selected) PrimaryPurple.copy(alpha = 0.18f) else Color.Transparent
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val bg = when {
+        selected -> SelectionFill
+        hovered -> HoverFill
+        else -> Color.Transparent
+    }
     val tint = if (selected) PrimaryPurpleLight else TextSecondary
+    val labelColor = if (selected) TextPrimary else TextSecondary
 
     if (expanded) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(8.dp))
+                .hoverable(interaction)
                 .clickable(onClick = onClick)
                 .background(bg)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(20.dp),
                 imageVector = if (selected) section.selectedIcon else section.unselectedIcon,
                 contentDescription = section.label,
                 tint = tint,
             )
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(11.dp))
             Text(
                 text = section.label,
-                color = tint,
+                color = labelColor,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 fontSize = 14.sp,
             )
@@ -319,10 +356,11 @@ private fun NavRow(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(10.dp))
+                .hoverable(interaction)
                 .clickable(onClick = onClick)
                 .background(bg)
-                .padding(vertical = 10.dp),
+                .padding(vertical = 9.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(
@@ -334,7 +372,7 @@ private fun NavRow(
             Spacer(Modifier.height(4.dp))
             Text(
                 text = section.label,
-                color = tint,
+                color = labelColor,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 fontSize = 10.sp,
             )

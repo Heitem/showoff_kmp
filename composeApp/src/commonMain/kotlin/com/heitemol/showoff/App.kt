@@ -58,7 +58,7 @@ fun ShowOffApp(
             val windowSize = WindowSize(width = maxWidth, height = maxHeight)
             val useDetailPanel = windowSize.isExpanded
 
-            var currentSection by remember { mutableStateOf(AppSection.Library) }
+            var currentSection by remember { mutableStateOf(AppSection.Shows) }
 
             // Library state — hoisted so it survives section switches
             var selectedTab by remember { mutableIntStateOf(0) }
@@ -77,6 +77,19 @@ fun ShowOffApp(
             // Search focus
             val searchFocusRequester = remember { FocusRequester() }
             var searchFocused by remember { mutableStateOf(false) }
+
+            val showsCount = items.count { it.type in LibraryScope.Shows.types }
+            val gamesCount = items.count { it.type == MediaType.GAME }
+
+            val isLibrarySection = currentSection == AppSection.Shows ||
+                currentSection == AppSection.Games
+
+            // Which dialog flavour to present for the item being added/edited.
+            fun kindFor(item: MediaItem?): MediaKind = when {
+                item?.type == MediaType.GAME -> MediaKind.Game
+                item == null && currentSection == AppSection.Games -> MediaKind.Game
+                else -> MediaKind.Show
+            }
 
             val pickFile = rememberFilePicker { content ->
                 if (content != null) {
@@ -134,6 +147,7 @@ fun ShowOffApp(
                         .orEmpty(),
                 )
                 editingItem = null
+                currentSection = AppSection.Shows
                 showAddDialog = true
                 onPrefillConsumed()
             }
@@ -141,14 +155,14 @@ fun ShowOffApp(
             val showEditAsPanel = useDetailPanel && editingItem != null
             val showAddAsPanel = useDetailPanel && showAddDialog
             val showSidePanel = useDetailPanel && (showEditAsPanel || showAddAsPanel) &&
-                currentSection == AppSection.Library
+                isLibrarySection
 
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .onPreviewKeyEvent { event ->
                         val shouldFocusSearch = event.type == KeyEventType.KeyDown &&
-                            currentSection == AppSection.Library &&
+                            isLibrarySection &&
                             !searchFocused &&
                             editingItem == null &&
                             !showAddDialog &&
@@ -168,13 +182,21 @@ fun ShowOffApp(
                             section = currentSection,
                             onSelectSection = { currentSection = it },
                             windowSize = windowSize,
-                            showAddAction = currentSection != AppSection.Stats &&
-                                currentSection != AppSection.Profile,
+                            showAddAction = currentSection == AppSection.Shows ||
+                                currentSection == AppSection.Games ||
+                                currentSection == AppSection.UpNext,
+                            addLabel = if (currentSection == AppSection.Games) "New Game" else "New Show",
                             onAddClick = openAdd,
                             topBar = {
                                 when (currentSection) {
-                                    AppSection.Library -> LibraryTopBar(
-                                        totalCount = items.size,
+                                    AppSection.Shows -> LibraryTopBar(
+                                        title = "Shows",
+                                        count = showsCount,
+                                        onImport = pickFile,
+                                    )
+                                    AppSection.Games -> LibraryTopBar(
+                                        title = "Games",
+                                        count = gamesCount,
                                         onImport = pickFile,
                                     )
                                     AppSection.UpNext -> UpNextTopBar()
@@ -224,6 +246,7 @@ fun ShowOffApp(
                             key(editingItem?.id ?: -1L, prefillItem?.tmdbId ?: "", showAddDialog) {
                                 AddMediaDialog(
                                     initial = sidePanelInitial,
+                                    kind = kindFor(sidePanelInitial),
                                     canSearch = tmdbService != null,
                                     embedded = true,
                                     search = { query, type -> tmdbService?.search(query, type) },
@@ -240,10 +263,11 @@ fun ShowOffApp(
                 }
             }
 
-            if (!useDetailPanel || currentSection != AppSection.Library) {
+            if (!useDetailPanel || !isLibrarySection) {
                 if (showAddDialog) {
                     AddMediaDialog(
                         initial = prefillItem,
+                        kind = kindFor(prefillItem),
                         canSearch = tmdbService != null,
                         search = { query, type -> tmdbService?.search(query, type) },
                         getDetail = { tmdbService?.getDetail(it) },
@@ -258,6 +282,7 @@ fun ShowOffApp(
                 editingItem?.let { current ->
                     AddMediaDialog(
                         initial = current,
+                        kind = kindFor(current),
                         canSearch = tmdbService != null,
                         search = { query, type -> tmdbService?.search(query, type) },
                         getDetail = { tmdbService?.getDetail(it) },
@@ -309,8 +334,9 @@ private fun SectionContent(
     padding: PaddingValues,
 ) {
     when (section) {
-        AppSection.Library -> LibraryBody(
+        AppSection.Shows, AppSection.Games -> LibraryBody(
             items = items,
+            scope = if (section == AppSection.Games) LibraryScope.Games else LibraryScope.Shows,
             selectedTab = selectedTab,
             onSelectTab = onSelectTab,
             searchQuery = searchQuery,

@@ -1,6 +1,8 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.net.HttpURLConnection
+import java.net.URI
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -111,6 +113,9 @@ kotlin {
                 implementation(libs.sqldelight.sqlite.driver)
                 implementation(libs.ktor.client.cio)
                 implementation(libs.compose.uiTooling)
+                // JetBrains Runtime API — custom window decorations (title bar).
+                // Degrades gracefully (JBR.isAvailable() == false) on other JDKs.
+                implementation("org.jetbrains.runtime:jbr-api:1.5.0")
             }
         }
         val wasmJsMain by getting {
@@ -121,17 +126,106 @@ kotlin {
     }
 }
 
+// ---------------------------------------------------------------------------
+// JBR SDK provisioning. The macOS-style custom title bar uses JetBrains Runtime
+// window decorations, which only activate when the app *runs* on a JBR. Packaging
+// also needs jpackage, and the stripped JBR bundled with Android Studio lacks it.
+// A full JBR *SDK* has both, so we auto-download the one matching this host's
+// OS/arch and bundle it. Override with -Pjbrsdk.home=<path> or JBRSDK_HOME; on
+// unsupported platforms we fall back to Adoptium (packaged apps then use the
+// custom-drawn chrome fallback instead of native decorations).
+// ---------------------------------------------------------------------------
+val jbrVersion = "21.0.11"
+val jbrBuild = "b1163.116"
+val jbrOs = System.getProperty("os.name").lowercase().let {
+    when {
+        it.contains("win") -> "windows"
+        it.contains("mac") || it.contains("darwin") -> "osx"
+        it.contains("nux") || it.contains("nix") || it.contains("aix") -> "linux"
+        else -> null
+    }
+}
+val jbrArch = System.getProperty("os.arch").lowercase().let {
+    when {
+        it.contains("aarch64") || it.contains("arm64") -> "aarch64"
+        it.contains("amd64") || it.contains("x86_64") || it.endsWith("x64") -> "x64"
+        else -> null
+    }
+}
+val jpackageExe = if (jbrOs == "windows") "jpackage.exe" else "jpackage"
+val suppliedJbrSdk = (project.findProperty("jbrsdk.home") as String?) ?: System.getenv("JBRSDK_HOME")
+val canAutoProvisionJbr = jbrOs != null && jbrArch != null && suppliedJbrSdk == null
+
+val jbrName = "jbrsdk-$jbrVersion-$jbrOs-$jbrArch-$jbrBuild"
+val jbrCacheRoot = File(gradle.gradleUserHomeDir, "jbrsdk")
+val jbrTarball = File(jbrCacheRoot, "$jbrName.tar.gz")
+// The archive extracts to a single top-level dir named exactly $jbrName, with
+// bin/ directly inside (macOS nests the JDK under Contents/Home).
+val jbrTop = File(jbrCacheRoot, jbrName)
+val jbrHome = if (jbrOs == "osx") File(jbrTop, "Contents/Home") else jbrTop
+val jbrUrl = "https://cache-redirector.jetbrains.com/intellij-jbr/$jbrName.tar.gz"
+
+val provisionJbrSdk = if (canAutoProvisionJbr) {
+    val downloadJbrSdk = tasks.register("downloadJbrSdk") {
+        description = "Downloads the JetBrains Runtime SDK ($jbrName)."
+        val dest = jbrTarball
+        val src = jbrUrl
+        outputs.file(dest)
+        onlyIf { !dest.exists() }
+        doLast {
+            dest.parentFile.mkdirs()
+            logger.lifecycle("Downloading JBR SDK from $src")
+            var current = src
+            var hops = 0
+            var done = false
+            while (!done && hops < 6) {
+                val conn = URI(current).toURL().openConnection() as HttpURLConnection
+                conn.instanceFollowRedirects = false
+                conn.connectTimeout = 30_000
+                conn.readTimeout = 180_000
+                val code = conn.responseCode
+                when {
+                    code in 300..399 -> {
+                        current = conn.getHeaderField("Location") ?: error("Redirect missing Location header")
+                        conn.disconnect()
+                        hops++
+                    }
+                    code == 200 -> {
+                        conn.inputStream.use { input -> dest.outputStream().use { input.copyTo(it) } }
+                        done = true
+                    }
+                    else -> error("Failed to download JBR SDK (HTTP $code) from $current")
+                }
+            }
+            if (!done) error("Too many redirects downloading $src")
+        }
+    }
+    tasks.register<Copy>("provisionJbrSdk") {
+        description = "Unpacks the JetBrains Runtime SDK under $jbrCacheRoot."
+        dependsOn(downloadJbrSdk)
+        val markerHome = jbrHome
+        val pkg = jpackageExe
+        onlyIf { !File(markerHome, "bin/$pkg").exists() }
+        from(tarTree(resources.gzip(jbrTarball)))
+        into(jbrCacheRoot)
+    }
+} else null
+
 compose.desktop {
     application {
         mainClass = "com.heitemol.showoff.MainKt"
 
-        // Android Studio's bundled JBR strips out jpackage, so packageDistribution
-        // tasks fail with "jpackage.exe is missing". Pin an Adoptium (Temurin) JDK
-        // so the foojay resolver downloads a full OpenJDK instead of reusing the JBR.
-        javaHome = javaToolchains.launcherFor {
-            languageVersion.set(JavaLanguageVersion.of(21))
-            vendor.set(JvmVendorSpec.ADOPTIUM)
-        }.get().metadata.installationPath.asFile.absolutePath
+        // Resolved from the JBR-SDK provisioning above:
+        //   supplied JBR SDK > auto-downloaded JBR SDK (jbrHome) > Adoptium fallback.
+        javaHome = when {
+            suppliedJbrSdk != null &&
+                file(suppliedJbrSdk).resolve("bin").resolve(jpackageExe).exists() -> suppliedJbrSdk
+            canAutoProvisionJbr -> jbrHome.absolutePath
+            else -> javaToolchains.launcherFor {
+                languageVersion.set(JavaLanguageVersion.of(21))
+                vendor.set(JvmVendorSpec.ADOPTIUM)
+            }.get().metadata.installationPath.asFile.absolutePath
+        }
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
@@ -168,6 +262,15 @@ compose.desktop {
             }
         }
     }
+}
+
+// Desktop run/package tasks need the bundled runtime present first.
+provisionJbrSdk?.let { provision ->
+    tasks.matching { t ->
+        t.name == "run" || t.name == "runDistributable" ||
+            t.name.contains("Runtime") || t.name.contains("Distributable") ||
+            t.name.startsWith("package")
+    }.configureEach { dependsOn(provision) }
 }
 
 sqldelight {

@@ -29,11 +29,8 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.LaptopMac
 import androidx.compose.material.icons.filled.Upload
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,21 +46,10 @@ import com.heitemol.showoff.network.SERVER_BASE_URL
 
 private val MAX_CONTENT_WIDTH = 720.dp
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Preview
 @Composable
 fun ProfileTopBar() {
-    TopAppBar(
-        title = {
-            Text(
-                text = "Profile",
-                fontWeight = FontWeight.Bold,
-                fontSize = 22.sp,
-                color = TextPrimary,
-            )
-        },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkBackground),
-    )
+    MacToolbar(title = "Profile")
 }
 
 @Preview

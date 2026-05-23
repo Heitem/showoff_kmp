@@ -67,10 +67,17 @@ import com.heitemol.showoff.shared.model.WatchStatus
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 
+/** Which flavour of the add/edit form to present. */
+enum class MediaKind { Show, Game }
+
+/** Movie/TV/Anime are "shows"; games get their own dialog. */
+private val SHOW_TYPES = listOf(MediaType.MOVIE, MediaType.TV_SERIES, MediaType.ANIME)
+
 @Preview
 @Composable
 fun AddMediaDialog(
     initial: MediaItem? = null,
+    kind: MediaKind = MediaKind.Show,
     canSearch: Boolean = true,
     embedded: Boolean = false,
     search: suspend (title: String, searchType: String) -> List<TmdbSearchResult>? = { _, _ -> null },
@@ -78,6 +85,7 @@ fun AddMediaDialog(
     onDismiss: () -> Unit = {},
     onSubmit: (MediaItem) -> Unit = {}
 ) {
+    val isGameKind = kind == MediaKind.Game
     // `initial` with id == 0 means "Add with prefilled fields" (e.g. from the
     // Firefox extension via showoff:// deep link).  Only treat it as Edit when a
     // real saved row is being modified.
@@ -86,7 +94,9 @@ fun AddMediaDialog(
 
     var title by remember { mutableStateOf(initial?.title ?: "") }
     var originalTitle by remember { mutableStateOf(initial?.originalTitle ?: "") }
-    var type by remember { mutableStateOf(initial?.type ?: MediaType.MOVIE) }
+    var type by remember {
+        mutableStateOf(initial?.type ?: if (isGameKind) MediaType.GAME else MediaType.MOVIE)
+    }
     var yearText by remember { mutableStateOf(initial?.year?.toString() ?: "") }
     var rating by remember { mutableFloatStateOf(initial?.rating ?: 7f) }
     var status by remember { mutableStateOf(initial?.status ?: WatchStatus.COMPLETED) }
@@ -132,9 +142,8 @@ fun AddMediaDialog(
 
     fun doSearch() {
         if (title.isBlank() || !canSearch) return
-        val searchType = when (type) {
+        val searchType = if (isGameKind) "game" else when (type) {
             MediaType.MOVIE -> "movie"
-            MediaType.GAME -> "game"
             else -> "tv"
         }
         scope.launch {
@@ -189,7 +198,8 @@ fun AddMediaDialog(
     val allowedStatuses = WatchStatus.allowedFor(type)
     if (status !in allowedStatuses) status = allowedStatuses.first()
 
-    val titleText = if (isEdit) "Edit Title" else "Add to Watchlist"
+    val noun = if (isGameKind) "Game" else "Show"
+    val titleText = if (isEdit) "Edit $noun" else "Add $noun"
 
     val formContent: @Composable () -> Unit = {
         val scrollState = rememberScrollState()
@@ -266,34 +276,36 @@ fun AddMediaDialog(
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "Type",
-                        color = TextSecondary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MediaType.entries.forEach { mediaType ->
-                            FilterChip(
-                                selected = type == mediaType,
-                                enabled = !locked,
-                                onClick = {
-                                    type = mediaType
-                                    searchResults = null
-                                },
-                                label = { Text(text = mediaType.label) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = mediaType.color,
-                                    selectedLabelColor = Color.White,
-                                    containerColor = DarkSurfaceVariant,
-                                    labelColor = TextSecondary,
-                                    disabledContainerColor = DarkSurfaceVariant,
-                                    disabledLabelColor = TextTertiary,
-                                    disabledSelectedContainerColor = mediaType.color.copy(alpha = 0.5f),
-                                    disabledLeadingIconColor = TextTertiary
+                if (!isGameKind) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "Type",
+                            color = TextSecondary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SHOW_TYPES.forEach { mediaType ->
+                                FilterChip(
+                                    selected = type == mediaType,
+                                    enabled = !locked,
+                                    onClick = {
+                                        type = mediaType
+                                        searchResults = null
+                                    },
+                                    label = { Text(text = mediaType.label) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = mediaType.color,
+                                        selectedLabelColor = Color.White,
+                                        containerColor = DarkSurfaceVariant,
+                                        labelColor = TextSecondary,
+                                        disabledContainerColor = DarkSurfaceVariant,
+                                        disabledLabelColor = TextTertiary,
+                                        disabledSelectedContainerColor = mediaType.color.copy(alpha = 0.5f),
+                                        disabledLeadingIconColor = TextTertiary
+                                    )
                                 )
-                            )
+                            }
                         }
                     }
                 }
