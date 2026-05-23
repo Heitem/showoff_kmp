@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.heitemol.showoff.shared.model.MediaItem
+import com.heitemol.showoff.shared.model.MediaType
 import com.heitemol.showoff.shared.model.WatchStatus
 
 private val MAX_CONTENT_WIDTH = 1200.dp
@@ -49,13 +50,11 @@ fun UpNextBody(
     onDeleteItem: (Long) -> Unit = {},
     padding: PaddingValues = PaddingValues(),
 ) {
-    val watching = items.filter { it.status == WatchStatus.WATCHING }
-    val onHold = items.filter { it.status == WatchStatus.ON_HOLD }
-    val plan = items.filter { it.status == WatchStatus.PLAN_TO_WATCH }
-        .sortedByDescending { it.id }
-    val recent = items.filter { it.status == WatchStatus.COMPLETED && it.lastWatched != null }
-        .sortedByDescending { it.lastWatched ?: 0L }
-        .take(12)
+    val shows = items.filter { it.type != MediaType.GAME }
+    val games = items.filter { it.type == MediaType.GAME }
+    val showsHas = shows.any { it.isUpNext() }
+    val gamesHas = games.any { it.isUpNext() }
+    val bothPresent = showsHas && gamesHas
 
     val scrollState = rememberScrollState()
     Box(
@@ -71,65 +70,27 @@ fun UpNextBody(
                 .verticalScroll(scrollState)
                 .padding(vertical = 8.dp),
         ) {
-            if (watching.isEmpty() && plan.isEmpty() && recent.isEmpty() && onHold.isEmpty()) {
+            if (!showsHas && !gamesHas) {
                 UpNextEmpty()
             } else {
-                val heroCardWidth = if (windowSize.isCompact) 160.dp else 180.dp
-                val standardCardWidth = if (windowSize.isCompact) 140.dp else 150.dp
-
-                if (watching.isNotEmpty()) {
-                    SectionHeader(
-                        title = "Continue Watching",
-                        subtitle = "${watching.size} active",
-                    )
-                    PosterRow(
-                        items = watching,
-                        cardWidth = heroCardWidth,
+                if (showsHas) {
+                    if (bothPresent) GroupHeader(title = "Shows")
+                    StatusSections(
+                        items = shows,
+                        isGames = false,
+                        windowSize = windowSize,
                         editingItemId = editingItemId,
                         onSelectItem = onSelectItem,
                         onEditItem = onEditItem,
                         onDeleteItem = onDeleteItem,
                     )
-                    Spacer(Modifier.height(28.dp))
                 }
-                if (onHold.isNotEmpty()) {
-                    SectionHeader(
-                        title = "On Hold",
-                        subtitle = "${onHold.size} paused",
-                    )
-                    PosterRow(
-                        items = onHold,
-                        cardWidth = standardCardWidth,
-                        editingItemId = editingItemId,
-                        onSelectItem = onSelectItem,
-                        onEditItem = onEditItem,
-                        onDeleteItem = onDeleteItem,
-                    )
-                    Spacer(Modifier.height(28.dp))
-                }
-                if (plan.isNotEmpty()) {
-                    SectionHeader(
-                        title = "Plan to Watch",
-                        subtitle = "${plan.size} queued",
-                    )
-                    PosterRow(
-                        items = plan,
-                        cardWidth = standardCardWidth,
-                        editingItemId = editingItemId,
-                        onSelectItem = onSelectItem,
-                        onEditItem = onEditItem,
-                        onDeleteItem = onDeleteItem,
-                    )
-                    Spacer(Modifier.height(28.dp))
-                }
-                if (recent.isNotEmpty()) {
-                    SectionHeader(
-                        title = "Recently Completed",
-                        subtitle = null,
-                    )
-                    PosterRow(
-                        items = recent,
-                        cardWidth = standardCardWidth,
+                if (gamesHas) {
+                    if (bothPresent) GroupHeader(title = "Games")
+                    StatusSections(
+                        items = games,
+                        isGames = true,
+                        windowSize = windowSize,
                         editingItemId = editingItemId,
                         onSelectItem = onSelectItem,
                         onEditItem = onEditItem,
@@ -144,6 +105,108 @@ fun UpNextBody(
             modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight()
         )
     }
+}
+
+private fun MediaItem.isUpNext(): Boolean =
+    status == WatchStatus.WATCHING ||
+        status == WatchStatus.ON_HOLD ||
+        status == WatchStatus.PLAN_TO_WATCH ||
+        (status == WatchStatus.COMPLETED && lastWatched != null)
+
+@Composable
+private fun StatusSections(
+    items: List<MediaItem>,
+    isGames: Boolean,
+    windowSize: WindowSize,
+    editingItemId: Long?,
+    onSelectItem: (MediaItem) -> Unit,
+    onEditItem: (MediaItem) -> Unit,
+    onDeleteItem: (Long) -> Unit,
+) {
+    val watching = items.filter { it.status == WatchStatus.WATCHING }
+    val onHold = items.filter { it.status == WatchStatus.ON_HOLD }
+    val plan = items.filter { it.status == WatchStatus.PLAN_TO_WATCH }
+        .sortedByDescending { it.id }
+    val recent = items.filter { it.status == WatchStatus.COMPLETED && it.lastWatched != null }
+        .sortedByDescending { it.lastWatched ?: 0L }
+        .take(12)
+
+    val heroCardWidth = if (windowSize.isCompact) 160.dp else 180.dp
+    val standardCardWidth = if (windowSize.isCompact) 140.dp else 150.dp
+
+    if (watching.isNotEmpty()) {
+        SectionHeader(
+            title = if (isGames) "Continue Playing" else "Continue Watching",
+            subtitle = "${watching.size} active",
+        )
+        PosterRow(
+            items = watching,
+            cardWidth = heroCardWidth,
+            editingItemId = editingItemId,
+            onSelectItem = onSelectItem,
+            onEditItem = onEditItem,
+            onDeleteItem = onDeleteItem,
+        )
+        Spacer(Modifier.height(28.dp))
+    }
+    if (onHold.isNotEmpty()) {
+        SectionHeader(
+            title = "On Hold",
+            subtitle = "${onHold.size} paused",
+        )
+        PosterRow(
+            items = onHold,
+            cardWidth = standardCardWidth,
+            editingItemId = editingItemId,
+            onSelectItem = onSelectItem,
+            onEditItem = onEditItem,
+            onDeleteItem = onDeleteItem,
+        )
+        Spacer(Modifier.height(28.dp))
+    }
+    if (plan.isNotEmpty()) {
+        SectionHeader(
+            title = if (isGames) "Plan to Play" else "Plan to Watch",
+            subtitle = "${plan.size} queued",
+        )
+        PosterRow(
+            items = plan,
+            cardWidth = standardCardWidth,
+            editingItemId = editingItemId,
+            onSelectItem = onSelectItem,
+            onEditItem = onEditItem,
+            onDeleteItem = onDeleteItem,
+        )
+        Spacer(Modifier.height(28.dp))
+    }
+    if (recent.isNotEmpty()) {
+        SectionHeader(
+            title = if (isGames) "Recently Played" else "Recently Completed",
+            subtitle = null,
+        )
+        PosterRow(
+            items = recent,
+            cardWidth = standardCardWidth,
+            editingItemId = editingItemId,
+            onSelectItem = onSelectItem,
+            onEditItem = onEditItem,
+            onDeleteItem = onDeleteItem,
+        )
+        Spacer(Modifier.height(28.dp))
+    }
+}
+
+@Composable
+private fun GroupHeader(title: String) {
+    Text(
+        text = title,
+        color = PrimaryPurpleLight,
+        fontSize = 22.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+    )
 }
 
 @Preview
