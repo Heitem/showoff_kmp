@@ -215,7 +215,7 @@ fun MediaCard(
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = item.status.label,
+                            text = item.status.labelFor(item.type),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             color = statusColor
@@ -224,15 +224,16 @@ fun MediaCard(
                 }
 
                 val isMovie = item.type == MediaType.MOVIE
-                val showWatchedDates = isMovie && item.status == WatchStatus.COMPLETED
-                val showLastEpisode = !isMovie &&
+                val isGame = item.type == MediaType.GAME
+                val showWatchedDates = (isMovie || isGame) && item.status == WatchStatus.COMPLETED
+                val showLastEpisode = !isMovie && !isGame &&
                     (item.status == WatchStatus.ON_HOLD || item.status == WatchStatus.DROPPED)
 
                 if (showWatchedDates) {
                     item.lastWatched?.let { ts ->
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "Watched on ${formatDate(ts)}" +
+                            text = (if (isGame) "Played on " else "Watched on ") + formatDate(ts) +
                                 if (item.watchedDates.size > 1) " · ${item.watchedDates.size}×" else "",
                             fontSize = 11.sp,
                             color = TextTertiary

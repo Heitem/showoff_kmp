@@ -141,11 +141,12 @@ fun LibraryBody(
 ) {
     val isWide = !windowSize.isCompact
 
-    val tabs = listOf("All", "Movies", "TV Series", "Anime")
+    val tabs = listOf("All", "Movies", "TV Series", "Anime", "Games")
     val filteredItems = when (selectedTab) {
         1 -> items.filter { it.type == MediaType.MOVIE }
         2 -> items.filter { it.type == MediaType.TV_SERIES }
         3 -> items.filter { it.type == MediaType.ANIME }
+        4 -> items.filter { it.type == MediaType.GAME }
         else -> items.filter { it.status != WatchStatus.PLAN_TO_WATCH }
     }
     val searchedItems = if (searchQuery.isBlank()) {
@@ -305,6 +306,7 @@ private fun FilterChipsRow(
                     1 -> items.count { it.type == MediaType.MOVIE }
                     2 -> items.count { it.type == MediaType.TV_SERIES }
                     3 -> items.count { it.type == MediaType.ANIME }
+                    4 -> items.count { it.type == MediaType.GAME }
                     else -> items.size
                 }
                 FilterChip(

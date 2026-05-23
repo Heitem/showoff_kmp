@@ -23,6 +23,7 @@ val TertiaryCyan = Color(0xFF06B6D4)
 val MovieBlue = Color(0xFF3B82F6)
 val SeriesPurple = Color(0xFF8B5CF6)
 val AnimePink = Color(0xFFEC4899)
+val GameGreen = Color(0xFF22C55E)
 
 // Text
 val TextPrimary = Color(0xFFF0F6FC)
@@ -45,6 +46,7 @@ val MediaType.color: Color
         MediaType.MOVIE -> MovieBlue
         MediaType.TV_SERIES -> SeriesPurple
         MediaType.ANIME -> AnimePink
+        MediaType.GAME -> GameGreen
     }
 
 val WatchStatus.color: Color

@@ -135,7 +135,7 @@ fun MediaCardCompact(
                         .padding(horizontal = 7.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = item.status.label,
+                        text = item.status.labelFor(item.type),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White

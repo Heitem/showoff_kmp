@@ -126,12 +126,17 @@ fun AddMediaDialog(
 
     fun mapApiType(apiType: String): MediaType = when (apiType.lowercase()) {
         "movie" -> MediaType.MOVIE
+        "game", "games", "videogame", "video_game" -> MediaType.GAME
         else -> if (type == MediaType.ANIME) MediaType.ANIME else MediaType.TV_SERIES
     }
 
     fun doSearch() {
         if (title.isBlank() || !canSearch) return
-        val searchType = if (type == MediaType.MOVIE) "movie" else "tv"
+        val searchType = when (type) {
+            MediaType.MOVIE -> "movie"
+            MediaType.GAME -> "game"
+            else -> "tv"
+        }
         scope.launch {
             isSearching = true
             searchResults = null
@@ -150,10 +155,14 @@ fun AddMediaDialog(
         tmdbId = result.imdbId ?: result.id
         locked = true
 
-        val imdbId = result.imdbId ?: return
+        // Movies/TV are looked up by IMDb id; games carry no IMDb id, so fall back to
+        // the RAWG-prefixed result id (e.g. "rawg-12345") for the detail fetch.
+        val isGameResult = result.type.equals("Game", ignoreCase = true) ||
+            result.id.startsWith("rawg-")
+        val lookupId = result.imdbId ?: result.id.takeIf { isGameResult } ?: return
         scope.launch {
             isSearching = true
-            val detail = getDetail(imdbId)
+            val detail = getDetail(lookupId)
             if (detail != null) {
                 title = detail.title
                 originalTitle = detail.originalTitle?.takeIf { it.isNotBlank() && it != detail.title }.orEmpty()
@@ -210,7 +219,7 @@ fun AddMediaDialog(
                                         .padding(horizontal = 8.dp, vertical = 3.dp)
                                 ) {
                                     Text(
-                                        text = "Linked to TMDB",
+                                        text = if (type == MediaType.GAME) "Linked to RAWG" else "Linked to TMDB",
                                         fontSize = 11.sp,
                                         color = PrimaryPurpleLight,
                                         fontWeight = FontWeight.Medium
@@ -323,7 +332,7 @@ fun AddMediaDialog(
                             } else {
                                 Icon(
                                     Icons.Default.Search,
-                                    contentDescription = "Search TMDB",
+                                    contentDescription = "Search",
                                     tint = PrimaryPurpleLight
                                 )
                             }
@@ -362,6 +371,7 @@ fun AddMediaDialog(
                             results.take(6).forEach { result ->
                                 val resultType = when (result.type.lowercase()) {
                                     "movie" -> MediaType.MOVIE
+                                    "game", "games", "videogame", "video_game" -> MediaType.GAME
                                     else -> MediaType.TV_SERIES
                                 }
                                 Row(
@@ -459,7 +469,7 @@ fun AddMediaDialog(
                             tint = PrimaryPurpleLight
                         )
                         Text(
-                            text = "TMDB rating: ${formatRating(tmdbRating)}/10",
+                            text = "${if (type == MediaType.GAME) "RAWG" else "TMDB"} rating: ${formatRating(tmdbRating)}/10",
                             fontSize = 13.sp,
                             color = TextSecondary,
                             fontWeight = FontWeight.Medium
@@ -528,7 +538,7 @@ fun AddMediaDialog(
                                 onClick = { status = watchStatus },
                                 label = {
                                     Text(
-                                        text = watchStatus.label,
+                                        text = watchStatus.labelFor(type),
                                         fontSize = 12.sp
                                     )
                                 },
@@ -544,14 +554,16 @@ fun AddMediaDialog(
                 }
 
                 val isMovie = type == MediaType.MOVIE
-                val showWatchedDates = isMovie && status == WatchStatus.COMPLETED
-                val showLastEpisode = !isMovie &&
+                val isGame = type == MediaType.GAME
+                // Games and movies are one-shot completions (dated), not episodic.
+                val showWatchedDates = (isMovie || isGame) && status == WatchStatus.COMPLETED
+                val showLastEpisode = !isMovie && !isGame &&
                     (status == WatchStatus.ON_HOLD || status == WatchStatus.DROPPED)
 
                 if (showWatchedDates) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "Watched on",
+                            text = if (isGame) "Played on" else "Watched on",
                             color = TextSecondary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium
@@ -747,7 +759,7 @@ fun AddMediaDialog(
                         modifier = Modifier.fillMaxWidth(),
                         value = plot,
                         onValueChange = { plot = it },
-                        label = { Text("Plot (from TMDB)") },
+                        label = { Text(if (type == MediaType.GAME) "Description (from RAWG)" else "Plot (from TMDB)") },
                         minLines = 2,
                         maxLines = 4,
                         enabled = !locked,

@@ -3,7 +3,8 @@ package com.heitemol.showoff.shared.model
 enum class MediaType(val label: String) {
     MOVIE("Movie"),
     TV_SERIES("TV Series"),
-    ANIME("Anime")
+    ANIME("Anime"),
+    GAME("Game")
 }
 
 enum class WatchStatus(val label: String) {
@@ -12,6 +13,14 @@ enum class WatchStatus(val label: String) {
     PLAN_TO_WATCH("Plan to Watch"),
     ON_HOLD("On Hold"),
     DROPPED("Dropped");
+
+    /** Label adapted to the media type — games "play" rather than "watch". */
+    fun labelFor(type: MediaType): String = when {
+        type != MediaType.GAME -> label
+        this == WATCHING -> "Playing"
+        this == PLAN_TO_WATCH -> "Plan to Play"
+        else -> label
+    }
 
     companion object {
         fun allowedFor(type: MediaType): List<WatchStatus> = when (type) {

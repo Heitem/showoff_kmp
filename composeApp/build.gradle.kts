@@ -137,7 +137,7 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "ShowOff"
             packageVersion = appVersion
-            description = "Track the movies, shows, and anime you've watched or want to watch."
+            description = "Track the movies, shows, anime, and games you've watched, played, or want to."
             copyright = "© 2026 Heitem Moliner. All rights reserved."
             vendor = "Heitem Moliner"
 

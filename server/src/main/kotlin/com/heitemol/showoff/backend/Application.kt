@@ -2,6 +2,7 @@ package com.heitemol.showoff.backend
 
 import com.heitemol.showoff.backend.auth.JwtConfig
 import com.heitemol.showoff.backend.auth.authRoutes
+import com.heitemol.showoff.backend.client.RawgClient
 import com.heitemol.showoff.backend.client.TmdbClient
 import com.heitemol.showoff.backend.db.DatabaseFactory
 import com.heitemol.showoff.backend.db.MediaRepository
@@ -41,6 +42,11 @@ fun Application.module() {
     val tmdbTimeout = environment.config.property("tmdb.timeoutMillis").getString().toInt()
     val tmdbCacheMinutes = environment.config.property("tmdb.cacheMinutes").getString().toLong()
     val tmdbLanguage = environment.config.propertyOrNull("tmdb.language")?.getString() ?: "en-US"
+
+    val rawgKey = environment.config.propertyOrNull("rawg.apiKey")?.getString().orEmpty()
+        .ifBlank { System.getenv("RAWG_API_KEY").orEmpty() }
+    val rawgTimeout = environment.config.propertyOrNull("rawg.timeoutMillis")?.getString()?.toInt() ?: tmdbTimeout
+    val rawgCacheMinutes = environment.config.propertyOrNull("rawg.cacheMinutes")?.getString()?.toLong() ?: tmdbCacheMinutes
 
     val dbPath = environment.config.property("db.path").getString()
     val extensionPath = environment.config.propertyOrNull("extension.path")?.getString()
@@ -92,6 +98,12 @@ fun Application.module() {
     val users = UserRepository()
     val media = MediaRepository()
     val tmdb = TmdbClient(apiKey, tmdbTimeout, tmdbCacheMinutes, tmdbLanguage)
+    val rawg = if (rawgKey.isNotBlank()) {
+        RawgClient(rawgKey, rawgTimeout, rawgCacheMinutes)
+    } else {
+        log.warn("RAWG_API_KEY is not set — game search/detail will be unavailable. Get a free key at rawg.io/apidocs.")
+        null
+    }
 
     install(DefaultHeaders)
     install(CallLogging)
@@ -134,7 +146,7 @@ fun Application.module() {
 
     routing {
         get("/health") { call.respondText("ok") }
-        imdbRoutes(tmdb)
+        imdbRoutes(tmdb, rawg)
         authRoutes(users, jwtCfg)
         mediaRoutes(media)
         extensionRoutes(extensionBundle)
