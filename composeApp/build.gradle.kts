@@ -51,6 +51,13 @@ kotlin {
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
 
+        // The KMP Android library plugin defaults android resource/asset processing
+        // to OFF (it's ON for plain com.android.library). Compose Multiplatform ships
+        // its resources (composeResources/) as Android assets, so without this they're
+        // never packaged into the consuming app's APK and fail at runtime with
+        // MissingResourceException (e.g. drawable/logo_mark.xml).
+        androidResources.enable = true
+
         compilations.configureEach {
             compileTaskProvider.configure {
                 compilerOptions {
