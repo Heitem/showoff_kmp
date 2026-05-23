@@ -219,6 +219,7 @@ fun LibraryBody(
                 onSelect = onSelectSort,
                 reversed = sortReversed,
                 onToggleReversed = onToggleSortReversed,
+                isGames = scope == LibraryScope.Games,
             )
 
             if (sortedItems.isEmpty()) {
@@ -335,6 +336,7 @@ private fun SortRow(
     onSelect: (SortOption) -> Unit = {},
     reversed: Boolean = false,
     onToggleReversed: () -> Unit = {},
+    isGames: Boolean = false,
 ) {
     Row(
         modifier = Modifier
@@ -360,7 +362,7 @@ private fun SortRow(
                     .padding(horizontal = 10.dp, vertical = 5.dp),
             ) {
                 Text(
-                    text = option.label,
+                    text = if (isGames && option == SortOption.LAST_WATCHED) "Last played" else option.label,
                     color = if (isSelected) PrimaryPurpleLight else TextSecondary,
                     fontSize = 12.sp,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
