@@ -3,6 +3,7 @@ package com.heitemol.showoff.network
 import com.heitemol.showoff.shared.dto.TmdbSearchResponse
 import com.heitemol.showoff.shared.dto.TmdbSearchResult
 import com.heitemol.showoff.shared.dto.TmdbTitleDetail
+import com.heitemol.showoff.shared.dto.YearReleasesResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
@@ -32,4 +33,10 @@ class TmdbService(
         runCatching {
             client.get("$baseUrl/title/$imdbId").body<TmdbTitleDetail>()
         }.getOrNull()
+
+    /** Movies released in [year] (server default: current year); throws on failure. */
+    suspend fun releasesOfYear(year: Int? = null): YearReleasesResponse =
+        client.get("$baseUrl/cinema/releases") {
+            if (year != null) parameter("year", year)
+        }.body()
 }

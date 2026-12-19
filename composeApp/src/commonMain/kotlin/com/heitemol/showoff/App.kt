@@ -18,6 +18,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -32,6 +33,7 @@ import com.heitemol.showoff.shared.model.MediaItem
 import com.heitemol.showoff.shared.model.MediaType
 import com.heitemol.showoff.shared.model.SortOption
 import com.heitemol.showoff.shared.model.WatchStatus
+import kotlinx.coroutines.launch
 
 private val DETAIL_PANEL_WIDTH = 480.dp
 
@@ -59,6 +61,12 @@ fun ShowOffApp(
             val useDetailPanel = windowSize.isExpanded
 
             var currentSection by remember { mutableStateOf(AppSection.Shows) }
+            val cinemaState = remember { CinemaState() }
+            val scope = rememberCoroutineScope()
+            // Loaded here, not in CinemaBody, so leaving the section mid-load doesn't cancel it.
+            LaunchedEffect(tmdbService, cinemaState.visited, cinemaState.reloadKey) {
+                if (cinemaState.visited) tmdbService?.let { cinemaState.load(it) }
+            }
 
             // Library state — hoisted so it survives section switches
             var selectedTab by remember { mutableIntStateOf(0) }
@@ -119,11 +127,9 @@ fun ShowOffApp(
                 showAddDialog = false
             }
 
-            // Convert a "showoff://add?imdb=tt..." into a prefilled Add dialog.
-            // We hit TMDB for the title metadata; if that's offline we still
-            // open the dialog with just the imdb id so the user can finish manually.
-            LaunchedEffect(prefillImdbId) {
-                val id = prefillImdbId ?: return@LaunchedEffect
+            // Open the Add dialog prefilled from TMDB for an IMDb id. If TMDB is
+            // offline we still open it with just the id so the user can finish manually.
+            suspend fun openPrefilled(id: String, planned: Boolean = false) {
                 val detail = runCatching { tmdbService?.getDetail(id) }.getOrNull()
                 val type = when (detail?.type?.lowercase()) {
                     "movie" -> MediaType.MOVIE
@@ -136,7 +142,9 @@ fun ShowOffApp(
                     type = type,
                     year = detail?.year,
                     rating = 7f,
-                    status = WatchStatus.allowedFor(type).first(),
+                    status = WatchStatus.allowedFor(type).let { allowed ->
+                        if (planned && WatchStatus.PLAN_TO_WATCH in allowed) WatchStatus.PLAN_TO_WATCH else allowed.first()
+                    },
                     genre = detail?.genres?.take(3)?.joinToString(", ").orEmpty(),
                     posterUrl = detail?.posterUrl.orEmpty(),
                     tmdbRating = detail?.rating?.toFloat()?.coerceIn(0f, 10f) ?: 0f,
@@ -147,8 +155,14 @@ fun ShowOffApp(
                         .orEmpty(),
                 )
                 editingItem = null
-                currentSection = AppSection.Shows
                 showAddDialog = true
+            }
+
+            // A "showoff://add?imdb=tt..." deep link lands in the Shows library.
+            LaunchedEffect(prefillImdbId) {
+                val id = prefillImdbId ?: return@LaunchedEffect
+                openPrefilled(id)
+                currentSection = AppSection.Shows
                 onPrefillConsumed()
             }
 
@@ -180,7 +194,10 @@ fun ShowOffApp(
                     Box(modifier = Modifier.weight(1f)) {
                         AdaptiveScaffold(
                             section = currentSection,
-                            onSelectSection = { currentSection = it },
+                            onSelectSection = {
+                                currentSection = it
+                                if (it == AppSection.Cinema) cinemaState.visited = true
+                            },
                             windowSize = windowSize,
                             showAddAction = currentSection == AppSection.Shows ||
                                 currentSection == AppSection.Games ||
@@ -200,6 +217,7 @@ fun ShowOffApp(
                                         onImport = pickFile,
                                     )
                                     AppSection.UpNext -> UpNextTopBar()
+                                    AppSection.Cinema -> CinemaTopBar(cinemaState)
                                     AppSection.Stats -> StatsTopBar()
                                     AppSection.Profile -> ProfileTopBar()
                                 }
@@ -226,6 +244,9 @@ fun ShowOffApp(
                                     currentUserEmail = currentUserEmail,
                                     onImport = pickFile,
                                     onLogout = onLogout,
+                                    cinemaState = cinemaState,
+                                    tmdbService = tmdbService,
+                                    onAddMovie = { id -> scope.launch { openPrefilled(id, planned = true) } },
                                     padding = padding,
                                 )
                             },
@@ -331,6 +352,9 @@ private fun SectionContent(
     currentUserEmail: String?,
     onImport: () -> Unit,
     onLogout: () -> Unit,
+    cinemaState: CinemaState,
+    tmdbService: TmdbService?,
+    onAddMovie: (String) -> Unit,
     padding: PaddingValues,
 ) {
     when (section) {
@@ -361,6 +385,13 @@ private fun SectionContent(
             onSelectItem = onSelectItem,
             onEditItem = onEditItem,
             onDeleteItem = onDeleteItem,
+            padding = padding,
+        )
+        AppSection.Cinema -> CinemaBody(
+            state = cinemaState,
+            tmdbService = tmdbService,
+            windowSize = windowSize,
+            onAddMovie = onAddMovie,
             padding = padding,
         )
         AppSection.Stats -> StatsBody(

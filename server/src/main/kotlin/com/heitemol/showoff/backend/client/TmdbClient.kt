@@ -4,6 +4,7 @@ import com.github.benmanes.caffeine.cache.Caffeine
 import com.heitemol.showoff.shared.dto.Person
 import com.heitemol.showoff.shared.dto.SearchResult
 import com.heitemol.showoff.shared.dto.TitleInfo
+import com.heitemol.showoff.shared.dto.YearReleaseMovie
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -41,6 +42,11 @@ class TmdbClient(
         .expireAfterWrite(Duration.ofHours(24))
         .maximumSize(5000)
         .build<String, java.util.Optional<String>>()
+
+    private val yearCache = Caffeine.newBuilder()
+        .expireAfterWrite(Duration.ofHours(6))
+        .maximumSize(5)
+        .build<String, List<YearReleaseMovie>>()
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
     private val base = "https://api.themoviedb.org/3"
@@ -122,6 +128,77 @@ class TmdbClient(
         }
         searchCache.put(key, results)
         return results
+    }
+
+    /**
+     * Movies whose primary release is in [year], ordered by release date: the year's most
+     * popular, plus the most popular still to come (from [today] on), which rank low until out.
+     * Films in [imax] are flagged, and wide IMAX releases missing from the list are added.
+     */
+    fun moviesOfYear(
+        year: Int,
+        today: java.time.LocalDate,
+        imax: List<ImaxClient.ImaxRelease>,
+        pages: Int = 3,
+    ): List<YearReleaseMovie> =
+        yearCache.get("$year:$today:${imax.size}") {
+            fun discover(filter: String, page: Int) =
+                getJson(
+                    "$base/discover/movie?api_key=$apiKey&language=$language$filter" +
+                        "&sort_by=popularity.desc&include_adult=false&include_video=false&page=$page"
+                ).jsonObject["results"]?.jsonArray.orEmpty().map { it.jsonObject }
+
+            fun keys(o: JsonObject) = listOf("title", "original_title")
+                .mapNotNull { o[it]?.jsonPrimitive?.contentOrNull?.let(ImaxClient::key) }
+
+            val popular = (1..pages).flatMap { discover("&primary_release_year=$year", it) }
+            val upcoming = if (today.year == year) {
+                discover("&primary_release_date.gte=$today&primary_release_date.lte=$year-12-31", 1)
+                    .filter { it["poster_path"]?.jsonPrimitive?.contentOrNull != null }
+            } else emptyList()
+            val listed = popular + upcoming
+
+            val imaxKeys = imax.flatMap { r -> r.names.map(ImaxClient::key) }.toSet()
+            val listedKeys = listed.flatMap(::keys).toSet()
+            val missing = imax.filter { r -> !r.limited && r.names.none { ImaxClient.key(it) in listedKeys } }
+
+            val raws = runBlocking(Dispatchers.IO) {
+                val extras = missing.map { r -> async { findMovie(r.names, year) } }.awaitAll().filterNotNull()
+                (listed + extras).distinctBy { it["id"]?.jsonPrimitive?.intOrNull }
+            }
+            val imdbIds = runBlocking(Dispatchers.IO) {
+                raws.map { o ->
+                    async { o["id"]?.jsonPrimitive?.intOrNull?.let { getImdbId("movie", it) } }
+                }.awaitAll()
+            }
+
+            raws.zip(imdbIds).mapNotNull { (o, imdbId) ->
+                val tmdbId = o["id"]?.jsonPrimitive?.intOrNull ?: return@mapNotNull null
+                YearReleaseMovie(
+                    id = "tmdb-movie-$tmdbId",
+                    imdbId = imdbId,
+                    title = o["title"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null,
+                    releaseDate = o["release_date"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
+                    posterUrl = o["poster_path"]?.jsonPrimitive?.contentOrNull?.let { posterBase + it },
+                    rating = o["vote_average"]?.jsonPrimitive?.doubleOrNull?.takeIf { it > 0 },
+                    overview = o["overview"]?.jsonPrimitive?.contentOrNull,
+                    url = "https://www.themoviedb.org/movie/$tmdbId",
+                    isImax = keys(o).any { it in imaxKeys },
+                )
+            }.sortedBy { it.releaseDate ?: "9999" }
+        }
+
+    /** The [year] movie whose title matches one of [names] exactly (loosely), or null. */
+    private fun findMovie(names: List<String>, year: Int): JsonObject? = names.firstNotNullOfOrNull { name ->
+        val q = URLEncoder.encode(name, Charsets.UTF_8)
+        val results = runCatching {
+            getJson("$base/search/movie?query=$q&primary_release_year=$year&api_key=$apiKey&language=$language&include_adult=false")
+                .jsonObject["results"]?.jsonArray.orEmpty().map { it.jsonObject }
+        }.getOrDefault(emptyList())
+        val key = ImaxClient.key(name)
+        results.firstOrNull { o ->
+            listOf("title", "original_title").any { o[it]?.jsonPrimitive?.contentOrNull?.let(ImaxClient::key) == key }
+        }
     }
 
     private fun getImdbId(mediaType: String, tmdbId: Int): String? {

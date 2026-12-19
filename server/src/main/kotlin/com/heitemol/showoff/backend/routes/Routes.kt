@@ -22,6 +22,7 @@ fun Route.imdbRoutes(client: TmdbClient, rawg: RawgClient? = null) {
                     "GET /movies/{ttId}",
                     "GET /tv/{ttId}",
                     "GET /anime/{ttId}",
+                    "GET /cinema/releases?year={year}",
                     "GET /health",
                 ),
             )

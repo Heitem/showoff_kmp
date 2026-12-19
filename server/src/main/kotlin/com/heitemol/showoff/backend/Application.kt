@@ -2,6 +2,7 @@ package com.heitemol.showoff.backend
 
 import com.heitemol.showoff.backend.auth.JwtConfig
 import com.heitemol.showoff.backend.auth.authRoutes
+import com.heitemol.showoff.backend.client.ImaxClient
 import com.heitemol.showoff.backend.client.RawgClient
 import com.heitemol.showoff.backend.client.TmdbClient
 import com.heitemol.showoff.backend.db.DatabaseFactory
@@ -9,6 +10,7 @@ import com.heitemol.showoff.backend.db.MediaRepository
 import com.heitemol.showoff.backend.db.UserRepository
 import com.heitemol.showoff.backend.routes.ExtensionBundle
 import com.heitemol.showoff.backend.routes.ReleaseManifest
+import com.heitemol.showoff.backend.routes.cinemaRoutes
 import com.heitemol.showoff.backend.routes.downloadRoutes
 import com.heitemol.showoff.backend.routes.extensionRoutes
 import com.heitemol.showoff.backend.routes.imdbRoutes
@@ -98,6 +100,7 @@ fun Application.module() {
     val users = UserRepository()
     val media = MediaRepository()
     val tmdb = TmdbClient(apiKey, tmdbTimeout, tmdbCacheMinutes, tmdbLanguage)
+    val imax = ImaxClient(tmdbTimeout)
     val rawg = if (rawgKey.isNotBlank()) {
         RawgClient(rawgKey, rawgTimeout, rawgCacheMinutes)
     } else {
@@ -147,6 +150,7 @@ fun Application.module() {
     routing {
         get("/health") { call.respondText("ok") }
         imdbRoutes(tmdb, rawg)
+        cinemaRoutes(tmdb, imax)
         authRoutes(users, jwtCfg)
         mediaRoutes(media)
         extensionRoutes(extensionBundle)

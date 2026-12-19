@@ -22,7 +22,12 @@ kotlin {
         }
     }
 
-    jvm()
+    // Pin to 17 so the server jar runs on any JRE >= 17, whatever JDK Gradle uses.
+    jvm {
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_17)
+        }
+    }
 
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {

@@ -26,11 +26,13 @@ import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Theaters
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.SportsEsports
+import androidx.compose.material.icons.outlined.Theaters
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -68,12 +70,14 @@ enum class AppSection(
     Shows("Shows", Icons.Filled.Movie, Icons.Outlined.Movie),
     Games("Games", Icons.Filled.SportsEsports, Icons.Outlined.SportsEsports),
     UpNext("Up Next", Icons.Filled.PlayCircle, Icons.Outlined.PlayCircle),
+    Cinema("Cinema", Icons.Filled.Theaters, Icons.Outlined.Theaters),
     Stats("Stats", Icons.Filled.BarChart, Icons.Outlined.BarChart),
     Profile("Profile", Icons.Filled.Person, Icons.Outlined.Person),
 }
 
 private val NAV_GROUPS = listOf(
     "Library" to listOf(AppSection.Shows, AppSection.Games, AppSection.UpNext),
+    "Discover" to listOf(AppSection.Cinema),
     "App" to listOf(AppSection.Stats, AppSection.Profile),
 )
 
