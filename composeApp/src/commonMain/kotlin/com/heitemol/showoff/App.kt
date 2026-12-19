@@ -391,7 +391,9 @@ private fun SectionContent(
             state = cinemaState,
             tmdbService = tmdbService,
             windowSize = windowSize,
+            libraryItems = items,
             onAddMovie = onAddMovie,
+            onOpenItem = onEditItem,
             padding = padding,
         )
         AppSection.Stats -> StatsBody(

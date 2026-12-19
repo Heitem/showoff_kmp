@@ -46,6 +46,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.heitemol.showoff.network.TmdbService
 import com.heitemol.showoff.shared.dto.YearReleaseMovie
+import com.heitemol.showoff.shared.model.MediaItem
+import com.heitemol.showoff.shared.model.MediaType
+import com.heitemol.showoff.shared.model.WatchStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
@@ -53,6 +56,7 @@ import kotlinx.coroutines.launch
 
 private val MAX_CONTENT_WIDTH = 1200.dp
 private val ImaxBlue = Color(0xFF0A84FF)
+private val WatchedGreen = Color(0xFF16A34A)
 
 private val MONTHS = listOf(
     "January", "February", "March", "April", "May", "June",
@@ -131,9 +135,12 @@ fun CinemaBody(
     state: CinemaState,
     tmdbService: TmdbService?,
     windowSize: WindowSize,
+    libraryItems: List<MediaItem>,
     onAddMovie: (imdbId: String) -> Unit,
+    onOpenItem: (MediaItem) -> Unit,
     padding: PaddingValues,
 ) {
+    val library = remember(libraryItems) { LibraryIndex(libraryItems) }
     val minCell = if (windowSize.isCompact) 140.dp else 160.dp
     val gridState = rememberLazyGridState()
 
@@ -163,7 +170,7 @@ fun CinemaBody(
             if (tmdbService == null) {
                 fullWidth { Message("Cinema listings need the server connection") }
             } else {
-                releaseItems(state, onAddMovie)
+                releaseItems(state, library, onAddMovie, onOpenItem)
             }
         }
         DesktopVerticalScrollbar(
@@ -196,7 +203,23 @@ private fun monthHeaderIndex(movies: List<YearReleaseMovie>, month: Int): Int {
     return last
 }
 
-private fun LazyGridScope.releaseItems(state: CinemaState, onAddMovie: (String) -> Unit) {
+/** Library movies looked up by IMDb/TMDB id, or by title and year for manual entries. */
+private class LibraryIndex(items: List<MediaItem>) {
+    private val movies = items.filter { it.type == MediaType.MOVIE }
+    private val byId = movies.filter { it.tmdbId.isNotBlank() }.associateBy { it.tmdbId }
+    private val byTitleYear = movies.filter { it.year != null }.associateBy { it.title.lowercase() to it.year }
+
+    fun find(movie: YearReleaseMovie): MediaItem? =
+        movie.imdbId?.let { byId[it] } ?: byId[movie.id]
+            ?: byTitleYear[movie.title.lowercase() to movie.releaseDate?.take(4)?.toIntOrNull()]
+}
+
+private fun LazyGridScope.releaseItems(
+    state: CinemaState,
+    library: LibraryIndex,
+    onAddMovie: (String) -> Unit,
+    onOpenItem: (MediaItem) -> Unit,
+) {
     val year = state.years[state.yearIndex]
     when (val load = state.releases[year] ?: Load.Loading) {
         Load.Loading -> fullWidth { Loading() }
@@ -206,7 +229,7 @@ private fun LazyGridScope.releaseItems(state: CinemaState, onAddMovie: (String) 
             val movies = state.visibleMovies() ?: all
             val imaxCount = all.count { it.isImax }
             fullWidth {
-                Caption("Movies released in $year, $imaxCount in IMAX. Tap one to add it to your library.")
+                Caption("Movies released in $year, $imaxCount in IMAX. Tap one to add it to your library or open it.")
             }
             if (movies.isEmpty()) {
                 fullWidth { Message(if (state.imaxOnly) "No IMAX releases found for $year" else "No releases found for $year") }
@@ -220,21 +243,34 @@ private fun LazyGridScope.releaseItems(state: CinemaState, onAddMovie: (String) 
                         subtitle = filmCount(group.size) + if (imax > 0 && !state.imaxOnly) " · $imax IMAX" else "",
                     )
                 }
-                items(group, key = { it.id }) { ReleaseCard(it, onAddMovie) }
+                items(group, key = { it.id }) { ReleaseCard(it, library.find(it), onAddMovie, onOpenItem) }
             }
         }
     }
 }
 
 @Composable
-private fun ReleaseCard(movie: YearReleaseMovie, onAddMovie: (String) -> Unit) {
+private fun ReleaseCard(
+    movie: YearReleaseMovie,
+    owned: MediaItem?,
+    onAddMovie: (String) -> Unit,
+    onOpenItem: (MediaItem) -> Unit,
+) {
+    val statusBadge = owned?.let {
+        when (it.status) {
+            WatchStatus.COMPLETED -> "Watched" to WatchedGreen
+            WatchStatus.PLAN_TO_WATCH -> "To watch" to PrimaryPurple
+            else -> it.status.label to TextTertiary
+        }
+    }
     PosterCard(
         title = movie.title,
         posterUrl = movie.posterUrl,
         subtitle = movie.releaseDate?.let { prettyDate(it) } ?: "Date unknown",
         footer = movie.rating?.let { "TMDB ${(it * 10).toInt() / 10.0}" },
-        badges = if (movie.isImax) listOf("IMAX" to ImaxBlue) else emptyList(),
-        onClick = movie.imdbId?.let { id -> { onAddMovie(id) } },
+        badges = listOfNotNull(statusBadge, if (movie.isImax) "IMAX" to ImaxBlue else null),
+        // A film already in the library opens it instead of adding a duplicate.
+        onClick = owned?.let { { onOpenItem(it) } } ?: movie.imdbId?.let { id -> { onAddMovie(id) } },
     )
 }
 
