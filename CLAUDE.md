@@ -81,8 +81,8 @@ manifest intent-filter.
   `-Pjbrsdk.home=<path>` / `JBRSDK_HOME`), falling back to an Adoptium 21 toolchain.
 - `jpackage` **cannot cross-build**: an MSI can only be built on Windows, `.dmg` on macOS, `.deb`
   on Linux. The deploy scripts work around this by uploading only the host's artifacts.
-- `BuildConfig.VERSION` is code-generated (`generateDesktopBuildConfig`) and read by
-  `UpdateChecker`, which polls `/api/version/latest` and prompts to download a newer build.
+- `BuildConfig.VERSION` is code-generated (`generateDesktopBuildConfig`) and passed to
+  `UpdateCheckHost` (see Updates below).
 
 ## Common commands
 
@@ -112,6 +112,15 @@ TMDB_API_KEY=... ./gradlew :server:run
 ./gradlew :server:test --tests "com.heitemol.showoff.backend.SomeTest"   # single test, once tests exist
 ```
 
+## Updates
+
+`UpdateCheckHost` (`composeApp/.../update/UpdateCheck.kt`) runs at startup on desktop and Android:
+it reads `/api/version/latest` (the server's `release.json`) and offers newer versions. Platform
+installers implement `UpdateInstaller`: `DesktopUpdateInstaller` (jvmMain) downloads the MSI, runs
+`msiexec` and relaunches the app on an installed Windows build, and opens the browser elsewhere;
+`AndroidUpdateInstaller` (androidApp) downloads the APK and opens the system installer through a
+`FileProvider`. `scripts/deploy-downloads.ps1` uploads the builds and then publishes `release.json`.
+
 ## Server configuration
 
 `server/src/main/resources/application.conf`, each key overridable by an env var:
@@ -127,8 +136,9 @@ respective artifacts there (`deploy-downloads.ps1` = MSI+APK, `deploy-server.ps1
 
 ## Gotchas
 
-- The app version is set in three independent places: `appVersion` in `composeApp/build.gradle.kts`,
-  `version` in `server/build.gradle.kts`, and `versionName` in `androidApp/build.gradle.kts`.
+- The app version lives in one place, `showoff.version` in `gradle.properties`; desktop, Android
+  (`versionName`, plus a `versionCode` derived from it) and the server all read it. Bump it for every
+  release: installed apps only offer an update when `release.json`'s version is higher than theirs.
 - Android release signing reads `keystore.properties` at the repo root (git-ignored); without it,
   the release build still succeeds but the APK is unsigned.
 - `androidResources.enable = true` is set deliberately in the KMP Android target — without it,

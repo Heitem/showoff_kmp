@@ -14,7 +14,7 @@ plugins {
     alias(libs.plugins.sqldelight)
 }
 
-val appVersion = "1.0.0"
+val appVersion = providers.gradleProperty("showoff.version").get()
 
 abstract class GenerateBuildConfigTask : DefaultTask() {
     @get:Input

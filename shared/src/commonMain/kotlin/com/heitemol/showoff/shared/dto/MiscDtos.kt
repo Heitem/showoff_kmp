@@ -27,4 +27,5 @@ data class PlatformDownloads(
     val windows: String? = null,
     val macos: String? = null,
     val linux: String? = null,
+    val android: String? = null,
 )

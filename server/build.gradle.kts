@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "com.heitemol.showoff"
-version = "1.0.0"
+version = providers.gradleProperty("showoff.version").get()
 
 application {
     mainClass.set("com.heitemol.showoff.backend.ApplicationKt")

@@ -13,12 +13,24 @@
     Every file in downloads\ named ShowOff-* is pushed to the server. The server
     serves files live, so no restart is needed after a deploy.
 
+    After the uploads it publishes release.json (version from gradle.properties
+    plus a URL per uploaded file). Installed desktop and Android apps read it at
+    startup and offer to update. It is skipped with -SkipBuild, since staged files
+    might be older than the version in gradle.properties.
+
 .PARAMETER ServerHost
     SSH target for the server: an ~/.ssh/config alias or user@host.
 
 .PARAMETER RemoteDir
     Absolute path to the server's downloads folder (must match downloads.path /
     DOWNLOADS_PATH on the server).
+
+.PARAMETER RemoteManifest
+    Absolute path of the release manifest on the server (must match
+    release.manifestPath / RELEASE_MANIFEST_PATH).
+
+.PARAMETER PublicBaseUrl
+    Base URL the apps download from; must match SERVER_BASE_URL in the client.
 
 .EXAMPLE
     .\scripts\deploy-downloads.ps1
@@ -32,6 +44,8 @@
 param(
     [string]$ServerHost = "pi",
     [string]$RemoteDir  = "/home/heitem/Downloads/showoff/downloads",
+    [string]$RemoteManifest = "/home/heitem/Downloads/showoff/release.json",
+    [string]$PublicBaseUrl  = "http://192.168.11.111:8080",
     [switch]$SkipBuild,
     [switch]$SkipApk,
     [switch]$SkipMsi
@@ -89,6 +103,36 @@ foreach ($f in $files) {
     Write-Host ("Uploading {0} ({1:N1} MB) ..." -f $f.Name, ($f.Length / 1MB)) -ForegroundColor Cyan
     & scp $f.FullName "${ServerHost}:$RemoteDir/$($f.Name)"
     if ($LASTEXITCODE -ne 0) { throw "scp failed for $($f.Name)." }
+}
+
+# 4. Publish the release manifest last, so apps only see a version once its files are up.
+if ($SkipBuild) {
+    Write-Host "Skipping release.json (-SkipBuild): staged files may not match gradle.properties." -ForegroundColor Yellow
+} else {
+    $versionLine = Get-Content (Join-Path $RepoRoot "gradle.properties") | Where-Object { $_ -match '^showoff\.version=' }
+    if (-not $versionLine) { throw "showoff.version not found in gradle.properties." }
+    $version = ($versionLine -split '=', 2)[1].Trim()
+
+    $platforms = [ordered]@{
+        "ShowOff-windows.msi" = "windows"
+        "ShowOff-macos.dmg"   = "macos"
+        "ShowOff-linux.deb"   = "linux"
+        "ShowOff-android.apk" = "android"
+    }
+    $downloads = [ordered]@{}
+    foreach ($f in $files) {
+        if ($platforms.Contains($f.Name)) { $downloads[$platforms[$f.Name]] = "$PublicBaseUrl/downloads/$($f.Name)" }
+    }
+    $manifest = [ordered]@{ version = $version; downloads = $downloads; mandatory = $false }
+    $manifestFile = Join-Path $LocalDir "release.json"
+    # UTF-8 without a BOM, which the server's JSON parser rejects.
+    [IO.File]::WriteAllText($manifestFile, ($manifest | ConvertTo-Json -Depth 3), (New-Object Text.UTF8Encoding $false))
+
+    Write-Host "Publishing release.json (version $version) ..." -ForegroundColor Cyan
+    & scp $manifestFile "${ServerHost}:$RemoteManifest.new"
+    if ($LASTEXITCODE -ne 0) { throw "scp failed for release.json." }
+    & ssh $ServerHost "mv '$RemoteManifest.new' '$RemoteManifest'"
+    if ($LASTEXITCODE -ne 0) { throw "Couldn't move release.json into place." }
 }
 
 Write-Host ""

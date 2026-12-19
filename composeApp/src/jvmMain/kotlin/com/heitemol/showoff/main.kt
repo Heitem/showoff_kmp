@@ -57,6 +57,7 @@ import com.heitemol.showoff.network.createHttpClient
 import com.heitemol.showoff.resources.Res
 import com.heitemol.showoff.resources.logo_mark
 import com.heitemol.showoff.shared.model.MediaItem
+import com.heitemol.showoff.update.DesktopUpdateInstaller
 import com.heitemol.showoff.update.UpdateCheckHost
 import com.jetbrains.JBR
 import com.jetbrains.WindowDecorations
@@ -152,6 +153,7 @@ private fun AppRoot(
         client = httpClient,
         baseUrl = SERVER_BASE_URL,
         currentVersion = BuildConfig.VERSION,
+        installer = remember { DesktopUpdateInstaller() },
     )
 
     val token by authRepo.token.collectAsState()

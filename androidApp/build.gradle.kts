@@ -10,6 +10,12 @@ plugins {
 // (git-ignored). Absent on machines without the keystore — the release build
 // then falls back to producing an unsigned APK instead of failing to configure.
 val keystorePropertiesFile = rootProject.file("keystore.properties")
+
+// "1.2.3" -> 10203; versionCode must grow with each release for updates to install.
+val appVersion = providers.gradleProperty("showoff.version").get()
+val appVersionCode = appVersion.split(".").map { it.toInt() }.let { (major, minor, patch) ->
+    major * 10_000 + minor * 100 + patch
+}
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) {
         keystorePropertiesFile.inputStream().use { load(it) }
@@ -30,8 +36,8 @@ android {
         applicationId = "com.heitemol.showoff"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersion
     }
     packaging {
         resources {

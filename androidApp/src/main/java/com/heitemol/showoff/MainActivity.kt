@@ -19,6 +19,8 @@ import com.heitemol.showoff.network.TmdbService
 import com.heitemol.showoff.network.TokenStorage
 import com.heitemol.showoff.network.createHttpClient
 import com.heitemol.showoff.shared.model.MediaItem
+import com.heitemol.showoff.update.AndroidUpdateInstaller
+import com.heitemol.showoff.update.UpdateCheckHost
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -62,7 +64,15 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
+        val installer = AndroidUpdateInstaller(this)
+        val currentVersion = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
         setContent {
+            UpdateCheckHost(
+                client = httpClient,
+                baseUrl = SERVER_BASE_URL,
+                currentVersion = currentVersion,
+                installer = installer,
+            )
             val token by authRepo.token.collectAsState()
             if (token == null) {
                 LoginScreen(
