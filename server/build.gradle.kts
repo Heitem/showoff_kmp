@@ -33,7 +33,7 @@ ktor {
 // manifest and icon for the other routes. See ExtensionBundle's classpath fallback.
 val extensionSrc = rootProject.layout.projectDirectory.dir("browserExtension/firefox")
 
-val packExtensionXpi by tasks.registering(Zip::class) {
+val packExtensionXpi = tasks.register<Zip>("packExtensionXpi") {
     archiveFileName.set("showoff-imdb.xpi")
     destinationDirectory.set(layout.buildDirectory.dir("extension-bundle"))
     from(extensionSrc) {

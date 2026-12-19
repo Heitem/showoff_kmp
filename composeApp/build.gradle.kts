@@ -48,7 +48,11 @@ val generateDesktopBuildConfig = tasks.register<GenerateBuildConfigTask>("genera
 kotlin {
     android {
         namespace = "com.heitemol.showoff.client"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
         minSdk = libs.versions.android.minSdk.get().toInt()
 
         // The KMP Android library plugin defaults android resource/asset processing
@@ -67,7 +71,12 @@ kotlin {
         }
     }
 
-    jvm()
+    jvm {
+        // Pin to 17: the bundled JBR 21 runtime can't load newer bytecode, whatever JDK Gradle uses.
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_17)
+        }
+    }
 
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
@@ -115,17 +124,17 @@ kotlin {
         jvmMain {
             kotlin.srcDir(generateDesktopBuildConfig)
             dependencies {
-                implementation(compose.desktop.currentOs)
+                implementation(libs.compose.desktop)
                 implementation(libs.kotlinx.coroutinesSwing)
                 implementation(libs.sqldelight.sqlite.driver)
                 implementation(libs.ktor.client.cio)
                 implementation(libs.compose.uiTooling)
                 // JetBrains Runtime API — custom window decorations (title bar).
                 // Degrades gracefully (JBR.isAvailable() == false) on other JDKs.
-                implementation("org.jetbrains.runtime:jbr-api:1.5.0")
+                implementation("org.jetbrains.runtime:jbr-api:1.12.0")
             }
         }
-        val wasmJsMain by getting {
+        wasmJsMain {
             dependencies {
                 implementation(libs.ktor.client.js)
             }
