@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -22,9 +23,13 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,7 +66,9 @@ sealed interface Load<out T> {
 
 /** Cinema section state, hoisted in [ShowOffApp] so it survives section switches. */
 class CinemaState {
-    private val currentYear = formatDateIso(currentTimeMillis()).take(4).toInt()
+    private val today = formatDateIso(currentTimeMillis())
+    private val currentYear = today.take(4).toInt()
+    val currentMonth = today.monthOrNull() ?: 1
     val years = listOf(currentYear, currentYear + 1)
 
     var yearIndex by mutableIntStateOf(0)
@@ -84,16 +91,35 @@ class CinemaState {
 }
 
 @Composable
-fun CinemaTopBar(state: CinemaState) {
+fun CinemaTopBar(state: CinemaState, compact: Boolean) {
     MacToolbar(
         title = "Cinema",
         actions = {
+            SegmentedControl(
+                options = listOf("All", "IMAX"),
+                selectedIndex = if (state.imaxOnly) 1 else 0,
+                onSelect = { state.imaxOnly = it == 1 },
+            )
             SegmentedControl(
                 options = state.years.map { it.toString() },
                 selectedIndex = state.yearIndex,
                 onSelect = { state.yearIndex = it },
             )
-            ToolbarTextButton(label = "Refresh", onClick = { state.reloadKey++ })
+            if (compact) {
+                // The text label wraps on phones next to two segmented controls.
+                Icon(
+                    imageVector = Icons.Filled.Refresh,
+                    contentDescription = "Refresh",
+                    tint = PrimaryPurpleLight,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(7.dp))
+                        .clickable { state.reloadKey++ }
+                        .padding(6.dp)
+                        .size(20.dp),
+                )
+            } else {
+                ToolbarTextButton(label = "Refresh", onClick = { state.reloadKey++ })
+            }
         },
     )
 }
@@ -108,6 +134,15 @@ fun CinemaBody(
 ) {
     val minCell = if (windowSize.isCompact) 140.dp else 160.dp
     val gridState = rememberLazyGridState()
+
+    // Jump to the current month (January for next year) when the list appears or changes.
+    val year = state.years[state.yearIndex]
+    val movies = state.visibleMovies()
+    LaunchedEffect(year, state.imaxOnly, movies != null) {
+        if (movies == null) return@LaunchedEffect
+        val month = if (state.yearIndex == 0) state.currentMonth else 1
+        gridState.scrollToItem(monthHeaderIndex(movies, month))
+    }
     Box(modifier = Modifier.fillMaxSize().padding(padding)) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minCell),
@@ -137,6 +172,25 @@ private fun LazyGridScope.fullWidth(content: @Composable () -> Unit) {
     item(span = { GridItemSpan(maxLineSpan) }) { content() }
 }
 
+/** The selected year's films after the IMAX filter, or null until loaded. */
+private fun CinemaState.visibleMovies(): List<YearReleaseMovie>? {
+    val all = (releases[years[yearIndex]] as? Load.Ready)?.value ?: return null
+    return if (imaxOnly) all.filter { it.isImax } else all
+}
+
+/** Grid index of the first month header at or after [month]; mirrors [releaseItems]' layout. */
+private fun monthHeaderIndex(movies: List<YearReleaseMovie>, month: Int): Int {
+    if (movies.isEmpty()) return 0
+    var index = 1 // caption row
+    var last = index
+    for ((m, group) in movies.groupBy { it.releaseDate?.monthOrNull() }) {
+        if (m != null && m >= month) return index
+        last = index
+        index += 1 + group.size
+    }
+    return last
+}
+
 private fun LazyGridScope.releaseItems(state: CinemaState, onAddMovie: (String) -> Unit) {
     val year = state.years[state.yearIndex]
     when (val load = state.releases[year] ?: Load.Loading) {
@@ -144,23 +198,10 @@ private fun LazyGridScope.releaseItems(state: CinemaState, onAddMovie: (String) 
         is Load.Failed -> fullWidth { Message("Couldn't load $year releases: ${load.message}") }
         is Load.Ready -> {
             val all = load.value
+            val movies = state.visibleMovies() ?: all
             val imaxCount = all.count { it.isImax }
-            val movies = if (state.imaxOnly) all.filter { it.isImax } else all
             fullWidth {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Caption(
-                        text = "Movies released in $year, $imaxCount in IMAX. Tap one to add it to your library.",
-                        modifier = Modifier.weight(1f),
-                    )
-                    SegmentedControl(
-                        options = listOf("All", "IMAX"),
-                        selectedIndex = if (state.imaxOnly) 1 else 0,
-                        onSelect = { state.imaxOnly = it == 1 },
-                    )
-                }
+                Caption("Movies released in $year, $imaxCount in IMAX. Tap one to add it to your library.")
             }
             if (movies.isEmpty()) {
                 fullWidth { Message(if (state.imaxOnly) "No IMAX releases found for $year" else "No releases found for $year") }

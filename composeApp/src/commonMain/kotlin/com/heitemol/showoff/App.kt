@@ -217,7 +217,7 @@ fun ShowOffApp(
                                         onImport = pickFile,
                                     )
                                     AppSection.UpNext -> UpNextTopBar()
-                                    AppSection.Cinema -> CinemaTopBar(cinemaState)
+                                    AppSection.Cinema -> CinemaTopBar(cinemaState, compact = windowSize.isCompact)
                                     AppSection.Stats -> StatsTopBar()
                                     AppSection.Profile -> ProfileTopBar()
                                 }
