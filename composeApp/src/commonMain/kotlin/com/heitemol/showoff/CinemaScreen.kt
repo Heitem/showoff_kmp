@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,6 +48,7 @@ import com.heitemol.showoff.network.TmdbService
 import com.heitemol.showoff.shared.dto.YearReleaseMovie
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private val MAX_CONTENT_WIDTH = 1200.dp
@@ -141,7 +143,10 @@ fun CinemaBody(
     LaunchedEffect(year, state.imaxOnly, movies != null) {
         if (movies == null) return@LaunchedEffect
         val month = if (state.yearIndex == 0) state.currentMonth else 1
-        gridState.scrollToItem(monthHeaderIndex(movies, month))
+        val target = monthHeaderIndex(movies, month)
+        // Wait until the grid has laid out the loaded list, or the jump is clamped to the top.
+        snapshotFlow { gridState.layoutInfo.totalItemsCount }.first { it > target }
+        gridState.scrollToItem(target)
     }
     Box(modifier = Modifier.fillMaxSize().padding(padding)) {
         LazyVerticalGrid(
