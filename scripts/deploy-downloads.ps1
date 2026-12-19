@@ -14,7 +14,7 @@
     serves files live, so no restart is needed after a deploy.
 
 .PARAMETER ServerHost
-    SSH target for the server, e.g. user@host.
+    SSH target for the server: an ~/.ssh/config alias or user@host.
 
 .PARAMETER RemoteDir
     Absolute path to the server's downloads folder (must match downloads.path /
@@ -30,7 +30,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$ServerHost = "heitem@192.168.11.111",
+    [string]$ServerHost = "pi",
     [string]$RemoteDir  = "/home/heitem/Downloads/showoff/downloads",
     [switch]$SkipBuild,
     [switch]$SkipApk,
